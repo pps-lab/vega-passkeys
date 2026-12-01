@@ -5,7 +5,7 @@
 //! The circuit shape depends on the Merkle depth, so each side holds the key for one depth
 //! at a time (a prover key is ~70 MB in memory) and re-derives it when the depth changes.
 
-use pop_vega::api::{self, LimitInputs, PopInputs, ProverKey, VerifierKey};
+use pop_vega::api::{self, EntryInputs, LimitInputs, PopInputs, ProverKey, VerifierKey};
 use pop_vega::circuit::TREE_DEPTH;
 use pop_vega::poseidon;
 use std::cell::RefCell;
@@ -20,6 +20,8 @@ thread_local! {
   // The limit circuit (limit.rs): derived only where it is used.
   static LIMIT_PK: RefCell<Option<(usize, ProverKey)>> = const { RefCell::new(None) };
   static LIMIT_VK: RefCell<Option<(usize, VerifierKey)>> = const { RefCell::new(None) };
+  static ENTRY_PK: RefCell<Option<(usize, ProverKey)>> = const { RefCell::new(None) };
+  static ENTRY_VK: RefCell<Option<(usize, VerifierKey)>> = const { RefCell::new(None) };
 }
 
 fn err(e: impl std::fmt::Display) -> JsError {
@@ -200,6 +202,67 @@ pub fn expected_limit_public_values(challenge: &str, root: &str, epoch: &str, li
   let root = api::scalar_from_hex(root).map_err(err)?;
   let epoch = api::scalar_from_hex(epoch).map_err(err)?;
   api::expected_limit_public_values(&challenge, &root, &epoch, limit).map_err(err)
+}
+
+/// Derives the entry circuit's prover key for a Merkle depth (default 20). Idempotent per depth. The iOS app
+/// proves natively (ffi); this is for tests and benchmarks.
+#[wasm_bindgen(js_name = initEntryProver)]
+pub fn init_entry_prover(depth: Option<usize>) -> Result<(), JsError> {
+  let depth = depth.unwrap_or(TREE_DEPTH);
+  if ENTRY_PK.with(|pk| matches!(&*pk.borrow(), Some((d, _)) if *d == depth)) {
+    return Ok(());
+  }
+  ENTRY_PK.with(|cell| *cell.borrow_mut() = None);
+  let (pk, _vk) = api::setup_entry(depth).map_err(err)?;
+  ENTRY_PK.with(|cell| *cell.borrow_mut() = Some((depth, pk)));
+  Ok(())
+}
+
+/// Proves an entry (see `EntryInputs`). Returns `{ proof, publicValues }`.
+#[wasm_bindgen(js_name = proveEntry)]
+pub fn prove_entry(inputs: JsValue) -> Result<JsValue, JsError> {
+  let inputs: EntryInputs = serde_wasm_bindgen::from_value(inputs).map_err(err)?;
+  let witness = inputs.witness().map_err(err)?;
+  init_entry_prover(Some(witness.pop.path.len()))?;
+  let out = ENTRY_PK.with(|pk| api::prove_entry(&pk.borrow().as_ref().expect("initialized").1, witness)).map_err(err)?;
+  serde_wasm_bindgen::to_value(&ProveResult { proof: out.proof, public_values: out.public_values }).map_err(err)
+}
+
+/// Derives the entry circuit's verifier key (pop_vega::entry) for a Merkle depth (default 20). Idempotent per depth.
+#[wasm_bindgen(js_name = initEntryVerifier)]
+pub fn init_entry_verifier(depth: Option<usize>) -> Result<(), JsError> {
+  let depth = depth.unwrap_or(TREE_DEPTH);
+  if ENTRY_VK.with(|vk| matches!(&*vk.borrow(), Some((d, _)) if *d == depth)) {
+    return Ok(());
+  }
+  ENTRY_VK.with(|cell| *cell.borrow_mut() = None);
+  let (_pk, vk) = api::setup_entry(depth).map_err(err)?;
+  ENTRY_VK.with(|cell| *cell.borrow_mut() = Some((depth, vk)));
+  Ok(())
+}
+
+/// Verifies an entry proof for a Merkle depth (default 20); returns its public values, or throws.
+#[wasm_bindgen(js_name = verifyEntry)]
+pub fn verify_entry(proof: &[u8], depth: Option<usize>) -> Result<Vec<String>, JsError> {
+  init_entry_verifier(depth)?;
+  ENTRY_VK.with(|vk| api::verify(&vk.borrow().as_ref().expect("initialized").1, proof)).map_err(err)
+}
+
+/// All public values an entry proof must carry, except N's two halves, which follow them. `event_tag` is
+/// E, 32 bytes base64url.
+#[wasm_bindgen(js_name = expectedEntryPublicValues)]
+pub fn expected_entry_public_values(challenge: &str, root: &str, event_tag: &str) -> Result<Vec<String>, JsError> {
+  let bytes32 = |s: &str, what: &str| -> Result<[u8; 32], JsError> {
+    api::b64url(s).map_err(err)?.try_into().map_err(|_| err(format!("{what} must be 32 bytes")))
+  };
+  let root = api::scalar_from_hex(root).map_err(err)?;
+  Ok(api::expected_entry_public_values(&bytes32(challenge, "challenge")?, &root, &bytes32(event_tag, "event tag")?))
+}
+
+/// N, hex, from an entry proof's public values.
+#[wasm_bindgen(js_name = entryNullifier)]
+pub fn entry_nullifier(public_values: Vec<String>) -> Result<String, JsError> {
+  api::entry_nullifier(&public_values).map(|n| n.iter().map(|b| format!("{b:02x}")).collect()).map_err(err)
 }
 
 /// The field element (hex) that stands for an epoch label.

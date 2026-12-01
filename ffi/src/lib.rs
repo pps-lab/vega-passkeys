@@ -7,7 +7,7 @@
 //! let out = try prover.prove(inputs: inputs)  // ProofOutput { proof, publicValues, proveMs }
 //! ```
 
-use pop_vega::api::{self, LimitInputs, PopInputs, ProverKey};
+use pop_vega::api::{self, EntryInputs, LimitInputs, PopInputs, ProverKey};
 use pop_vega::{circuit::TREE_DEPTH, poseidon};
 use std::sync::Arc;
 use std::time::Instant;
@@ -166,6 +166,64 @@ impl VegaLimitProver {
     let out = api::prove_limit(&self.pk, witness)?;
     Ok(ProofOutput { proof: out.proof, public_values: out.public_values, prove_ms: t.elapsed().as_millis() as u64 })
   }
+}
+
+/// `VegaProver` for an event entry (pop_vega::entry): the entry's own signature (`verena.enter`), the key's
+/// path in the credential tree, and N, the device's hash for the event, as a public output. Its own key.
+#[derive(uniffi::Object)]
+pub struct VegaEntryProver {
+  pk: ProverKey,
+  setup_ms: u64,
+}
+
+#[uniffi::export]
+impl VegaEntryProver {
+  #[uniffi::constructor]
+  pub fn new() -> Result<Arc<Self>, VegaError> {
+    let t = Instant::now();
+    let (pk, _vk) = api::setup_entry(TREE_DEPTH)?;
+    Ok(Arc::new(VegaEntryProver { pk, setup_ms: t.elapsed().as_millis() as u64 }))
+  }
+
+  /// How long setup took, in milliseconds.
+  pub fn setup_ms(&self) -> u64 {
+    self.setup_ms
+  }
+
+  /// Proves an entry. `inputs` carry the entry signature (clientData `{"type":"verena.enter",…}`) and the
+  /// path in the credential tree; `event_tag` is E as `…/enter/appattest/start` gives it, base64url.
+  /// CPU-bound; call off the main thread. Public values:
+  /// `[challenge_hi, challenge_lo, merkle_root, event_hi, event_lo, n_hi, n_lo]`.
+  pub fn prove(&self, inputs: ProverInputs, event_tag: String) -> Result<ProofOutput, VegaError> {
+    let witness = EntryInputs { pop: inputs.into_pop()?, event_tag }.witness()?;
+    let t = Instant::now();
+    let out = api::prove_entry(&self.pk, witness)?;
+    Ok(ProofOutput { proof: out.proof, public_values: out.public_values, prove_ms: t.elapsed().as_millis() as u64 })
+  }
+}
+
+/// The root of the credential tree that this key's leaf reaches along a path, hex as PIR and `/v1/pubkey` give
+/// roots. Equal to the root that came with the path only if the path is this key's: so a path fetched by a saved
+/// leaf index (without PIR's first round) can be checked before it goes into a proof. `pub_key_x`/`y` base64url.
+#[uniffi::export]
+pub fn credential_root(pub_key_x: String, pub_key_y: String, path_elements: Vec<String>, path_indices: Vec<u32>) -> Result<String, VegaError> {
+  let coordinate = |s: &str| -> Result<pop_vega::Scalar, VegaError> {
+    let be: [u8; 32] = api::b64url(s)?.try_into().map_err(|_| VegaError::InvalidInput { msg: "coordinate must be 32 bytes".into() })?;
+    poseidon::scalar_from_be_bytes(&be).ok_or_else(|| VegaError::InvalidInput { msg: "coordinate not below modulus".into() })
+  };
+  if path_elements.len() != path_indices.len() {
+    return Err(VegaError::InvalidInput { msg: "Merkle path and indices differ in length".into() });
+  }
+  let mut cur = poseidon::commitment(coordinate(&pub_key_x)?, coordinate(&pub_key_y)?);
+  for (sibling, index) in path_elements.iter().zip(path_indices) {
+    let sibling = api::scalar_from_hex(sibling)?;
+    cur = match index {
+      0 => poseidon::node(cur, sibling),
+      1 => poseidon::node(sibling, cur),
+      _ => return Err(VegaError::InvalidInput { msg: "path index must be 0 or 1".into() }),
+    };
+  }
+  Ok(api::scalar_to_hex(&cur))
 }
 
 /// A new limit secret from 32 random bytes, hex. Keep it on the device.

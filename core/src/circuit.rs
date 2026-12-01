@@ -148,7 +148,7 @@ fn pad(bytes: &[u8], len: usize) -> Vec<u8> {
   v
 }
 
-fn inputize_lc<CS: ConstraintSystem<Scalar>>(
+pub(crate) fn inputize_lc<CS: ConstraintSystem<Scalar>>(
   mut cs: CS,
   lc: LinearCombination<Scalar>,
   val: Option<Scalar>,
@@ -164,6 +164,17 @@ pub(crate) fn synthesize_signature<CS: ConstraintSystem<Scalar>>(
   cs: &mut CS,
   w: &PopWitness,
 ) -> Result<(AllocatedNum<Scalar>, AllocatedNum<Scalar>), SynthesisError> {
+  synthesize_signature_with_prefix(cs, w, CDJ_PREFIX)
+}
+
+/// `synthesize_signature` for a clientDataJSON of another `type` (`entry::ENTRY_CDJ_PREFIX`). The
+/// prefix must be as long as `CDJ_PREFIX`, so that the challenge sits at `CHALLENGE_OFFSET`.
+pub(crate) fn synthesize_signature_with_prefix<CS: ConstraintSystem<Scalar>>(
+  cs: &mut CS,
+  w: &PopWitness,
+  prefix: &[u8],
+) -> Result<(AllocatedNum<Scalar>, AllocatedNum<Scalar>), SynthesisError> {
+  assert_eq!(prefix.len(), CDJ_PREFIX.len(), "clientDataJSON prefix of another length");
   assert!(w.msg.len() >= MIN_AUTH_DATA + 32 && w.msg.len() <= MAX_MSG, "message length out of range");
   assert!(w.cdj.len() <= MAX_CDJ, "clientDataJSON too long");
 
@@ -174,7 +185,7 @@ pub(crate) fn synthesize_signature<CS: ConstraintSystem<Scalar>>(
   inputize_lc(cs.namespace(|| "challenge hi"), hi_lc, hi_val)?;
   inputize_lc(cs.namespace(|| "challenge lo"), lo_lc, lo_val)?;
 
-  // 1. clientDataJSON = CDJ_PREFIX ‖ base64url(challenge) ‖ '"' ‖ …. Every byte position is
+  // 1. clientDataJSON = prefix ‖ base64url(challenge) ‖ '"' ‖ …. Every byte position is
   // fixed, so each check is one constraint on the byte's linear combination.
   let cdj_bits = alloc_byte_bits(cs.namespace(|| "cdj"), &pad(&w.cdj, MAX_CDJ))?;
   let (cdj_hash, cdj_active, _) =
@@ -184,7 +195,7 @@ pub(crate) fn synthesize_signature<CS: ConstraintSystem<Scalar>>(
     cs.enforce(|| name, |_| byte, |lc| lc + CS::one(), |_| target);
   };
   let constant = |c: u8| LinearCombination::zero() + (Scalar::from(c as u64), CS::one());
-  for (i, &c) in CDJ_PREFIX.iter().enumerate() {
+  for (i, &c) in prefix.iter().enumerate() {
     enforce_byte(cs, format!("cdj prefix {i}"), i, constant(c));
   }
   let chars = b64url_encode_challenge(cs.namespace(|| "b64url"), &chal_bits)?;

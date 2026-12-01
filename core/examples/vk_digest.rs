@@ -10,4 +10,6 @@ fn main() {
   println!("depth {depth} vk digest {:?}", vk.digest().unwrap());
   let (_pk, vk) = api::setup_limit(depth).unwrap();
   println!("depth {depth} limit vk digest {:?}", vk.digest().unwrap());
+  let (_pk, vk) = api::setup_entry(depth).unwrap();
+  println!("depth {depth} entry vk digest {:?}", vk.digest().unwrap());
 }
