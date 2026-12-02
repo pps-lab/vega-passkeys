@@ -241,6 +241,64 @@ pub fn init_entry_verifier(depth: Option<usize>) -> Result<(), JsError> {
   Ok(())
 }
 
+// --- Pre-derived verifier keys ---
+// Setup is deterministic, so a server can derive each verifier key ahead of time (export*), ship the
+// bytes and load them at startup (load*) instead of deriving them there. The caller vouches that the
+// bytes are this circuit's key at this depth: a wrong key rejects every proof.
+
+type VkCell = RefCell<Option<(usize, VerifierKey)>>;
+
+fn export_vk(cell: &'static std::thread::LocalKey<VkCell>) -> Result<Vec<u8>, JsError> {
+  cell.with(|vk| api::serialize(&vk.borrow().as_ref().expect("initialized").1)).map_err(err)
+}
+
+fn load_vk(cell: &'static std::thread::LocalKey<VkCell>, bytes: &[u8], depth: Option<usize>) -> Result<(), JsError> {
+  let depth = depth.unwrap_or(TREE_DEPTH);
+  cell.with(|c| *c.borrow_mut() = None);
+  let vk: VerifierKey = api::deserialize(bytes).map_err(err)?;
+  cell.with(|c| *c.borrow_mut() = Some((depth, vk)));
+  Ok(())
+}
+
+/// The verifier key for a Merkle depth (default 20), bincode-serialized.
+#[wasm_bindgen(js_name = exportVerifierKey)]
+pub fn export_verifier_key(depth: Option<usize>) -> Result<Vec<u8>, JsError> {
+  init_verifier(depth)?;
+  export_vk(&VK)
+}
+
+/// Loads `exportVerifierKey`'s bytes as the verifier key for a Merkle depth (default 20).
+#[wasm_bindgen(js_name = loadVerifierKey)]
+pub fn load_verifier_key(bytes: &[u8], depth: Option<usize>) -> Result<(), JsError> {
+  load_vk(&VK, bytes, depth)
+}
+
+/// The limit circuit's verifier key; see `exportVerifierKey`.
+#[wasm_bindgen(js_name = exportLimitVerifierKey)]
+pub fn export_limit_verifier_key(depth: Option<usize>) -> Result<Vec<u8>, JsError> {
+  init_limit_verifier(depth)?;
+  export_vk(&LIMIT_VK)
+}
+
+/// Loads the limit circuit's verifier key; see `loadVerifierKey`.
+#[wasm_bindgen(js_name = loadLimitVerifierKey)]
+pub fn load_limit_verifier_key(bytes: &[u8], depth: Option<usize>) -> Result<(), JsError> {
+  load_vk(&LIMIT_VK, bytes, depth)
+}
+
+/// The entry circuit's verifier key; see `exportVerifierKey`.
+#[wasm_bindgen(js_name = exportEntryVerifierKey)]
+pub fn export_entry_verifier_key(depth: Option<usize>) -> Result<Vec<u8>, JsError> {
+  init_entry_verifier(depth)?;
+  export_vk(&ENTRY_VK)
+}
+
+/// Loads the entry circuit's verifier key; see `loadVerifierKey`.
+#[wasm_bindgen(js_name = loadEntryVerifierKey)]
+pub fn load_entry_verifier_key(bytes: &[u8], depth: Option<usize>) -> Result<(), JsError> {
+  load_vk(&ENTRY_VK, bytes, depth)
+}
+
 /// Verifies an entry proof for a Merkle depth (default 20); returns its public values, or throws.
 #[wasm_bindgen(js_name = verifyEntry)]
 pub fn verify_entry(proof: &[u8], depth: Option<usize>) -> Result<Vec<String>, JsError> {
