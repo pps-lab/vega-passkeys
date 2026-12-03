@@ -1,6 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["core", "wasm", "ffi"]
+members = [
+  "core", "wasm", "ffi",
+  "android-key/circuit", "android-key/wasm",
+]
 
 [workspace.dependencies]
 # Pinned: v0.1.0, unaudited, API not stable.

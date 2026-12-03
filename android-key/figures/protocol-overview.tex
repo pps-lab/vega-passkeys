@@ -1,0 +1,72 @@
+% ---------------------------------------------------------------------------
+% Protocol overview: zero-knowledge Android hardware check.
+% Same style as proof-of-person-paper/figures/two-panel-comparison.tex.
+% Requires in the preamble:
+%   \usepackage{tikz}
+%   \usetikzlibrary{arrows.meta}
+%   \usepackage{amsmath,amssymb}
+% ---------------------------------------------------------------------------
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  party/.style={font=\bfseries, align=center},
+  life/.style={draw=black!205, densely dotted},
+  msg/.style={-{Stealth[length=1.4mm]}, thick},
+  lbl/.style={fill=white, inner sep=1pt, font=\scriptsize},
+  comp/.style={draw=black, rounded corners=1.5pt, fill=white, inner sep=2pt,
+               align=left, font=\scriptsize},
+  gest/.style={fill=black, draw=none, circle, minimum size=1.3mm, inner sep=0pt},
+  take/.style={font=\scriptsize\itshape, align=left, anchor=north west,
+               text=black!70, inner sep=0pt},
+  phase/.style={font=\scriptsize\bfseries\itshape, fill=white, inner sep=1.5pt,
+                anchor=west}
+]
+\def\xT{0}\def\xC{2.6}\def\xS{5.6}
+\def\xL{-0.85}
+
+\node[party] (bT) at (\xT,0) {Authenticator\\[-1pt]\normalfont\scriptsize(TEE + Play Services)};
+\node[party] (bC) at (\xC,0) {Client\\[-1pt]\normalfont\scriptsize(browser)};
+\node[party] (bS) at (\xS,0) {Server};
+
+\draw[life] (bT.south) -- (\xT,-4.25);
+\draw[life] (bC.south) -- (\xC,-4.25);
+\draw[life] (bS.south) -- (\xS,-4.25);
+
+% ---- one check: fresh key, attestation, proof ----
+\node[phase] at (\xL,-0.62) {Check (per session)};
+\draw[msg] (\xS,-0.95) -- node[lbl,above]{$\mathsf{chal},[T_s,T_e]$} (\xC,-0.95);
+\draw[msg] (\xC,-1.40) -- node[lbl,above]{$\mathsf{chal}$} (\xT,-1.40);
+\node[gest] at (\xT,-1.62) {};
+\draw[msg] (\xT,-1.85) -- node[lbl,above]{$\mathsf{att}=(\mathsf{ad},\sigma,\mathsf{x5c})$} (\xC,-1.85);
+\node[comp,anchor=north] at (\xC,-2.00)
+  {$\pi\!\gets\!\mathsf{Prove}\big(\mathsf{att};\,H(\mathsf{cdj}),\mathsf{pk}_{\mathsf{CA3}},$\\[-1pt]
+   \hspace{3.3em}$H(\mathsf{rpId}),[T_s,T_e]\big)$};
+\draw[msg] (\xC,-3.05) -- node[lbl,above]{$\pi,\ \mathsf{cdj},\ \mathsf{x5c}[2..]$} (\xS,-3.05);
+\node[comp,anchor=north] at (\xS,-3.17)
+  {check $\mathsf{cdj}$ ($\mathsf{chal}$, origin)\\[-1pt]
+   verify $\mathsf{x5c}[2..]$ to\\[-1pt]
+   \quad pinned RKP root\\[-1pt]
+   $\mathsf{Verify}(\pi)$};
+
+% ---- what the proof shows ----
+\node[take] at (\xL,-4.45)
+  {$\pi$: $\sigma$ verifies under the leaf key; leaf $\leftarrow$ device key $\leftarrow\mathsf{pk}_{\mathsf{CA3}}$;\\
+   fields reached by DER walks from byte 0; challenge $=H(\mathsf{cdj})$;\\
+   TEE/StrongBox, generated, user auth, locked + verified boot;\\
+   attesting app = Play Services; $\mathsf{rpIdHash}=H(\mathsf{rpId})$, UP, UV;\\
+   device cert valid within $[T_s,T_e]$.\\[2pt]
+   Stays on the phone: leaf, device cert ($\mathsf{x5c}[0..1]$), $\mathsf{ad}$, $\sigma$.};
+
+% ---- legend ----
+\node[gest] at (\xL+0.08,-6.35) {};
+\node[take,anchor=west] at (\xL+0.22,-6.35)
+  {physical user interaction (screen lock)};
+\end{tikzpicture}
+\caption{Zero-knowledge Android hardware check. The phone creates a fresh
+attested passkey for the server's challenge and proves in the browser that its
+\texttt{android-key} attestation chains to Google's Droid CA3 key and meets the
+policy. The server receives only $\pi$, the client data $\mathsf{cdj}$ and the
+public Google certificates.}
+\label{fig:android-zk-flow}
+\end{figure}
