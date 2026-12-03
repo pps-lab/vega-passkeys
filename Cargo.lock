@@ -29,6 +29,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "android-key"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "bellpepper",
+ "bellpepper-core",
+ "bincode",
+ "ff",
+ "group",
+ "halo2curves",
+ "hex",
+ "rand_core",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+ "vega-prover",
+ "web-time",
+]
+
+[[package]]
+name = "android-key-wasm"
+version = "0.1.0"
+dependencies = [
+ "android-key",
+ "base64",
+ "bincode",
+ "console_error_panic_hook",
+ "rayon",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-rayon",
+ "web-time",
+]
+
+[[package]]
 name = "anstyle"
 version = "1.0.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"

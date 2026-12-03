@@ -12,4 +12,6 @@ fn main() {
   println!("depth {depth} limit vk digest {:?}", vk.digest().unwrap());
   let (_pk, vk) = api::setup_entry(depth).unwrap();
   println!("depth {depth} entry vk digest {:?}", vk.digest().unwrap());
+  let (_pk, vk) = api::setup_enrolled(depth).unwrap();
+  println!("depth {depth} enrolled vk digest {:?}", vk.digest().unwrap());
 }
