@@ -5,6 +5,7 @@ use crate::circuit::{
   self as circuit, AccCircuit, PopCircuit, PopWitness, SigCircuit, CDJ_PREFIX, CHALLENGE_OFFSET, FLAGS_BYTE, MAX_AUTH_DATA,
   MAX_CDJ, MIN_AUTH_DATA, MIN_CDJ, TREE_DEPTH,
 };
+use crate::enrolled::{EnrolledCircuit, EnrolledWitness};
 use crate::entry::{EntryCircuit, EntryWitness, ENTRY_CDJ_PREFIX};
 use crate::gadgets::CHALLENGE_B64_LEN;
 use crate::limit::{LimitCircuit, LimitWitness, MAX_LIMIT};
@@ -85,6 +86,23 @@ impl LimitInputs {
       counter: self.counter,
       limit: self.limit,
     })
+  }
+}
+
+/// What the plain check over the limit tree takes (see `enrolled.rs`): an assertion with the key's path in the
+/// limit tree, and the device's secret, which only makes the leaf.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EnrolledInputs {
+  #[serde(flatten)]
+  pub pop: PopInputs,
+  /// The device's secret, a field element as hex.
+  pub secret: String,
+}
+
+impl EnrolledInputs {
+  pub fn witness(&self) -> Result<EnrolledWitness, PopError> {
+    Ok(EnrolledWitness { pop: self.pop.witness()?, secret: scalar_from_hex(&self.secret)? })
   }
 }
 
@@ -302,6 +320,15 @@ pub fn setup_limit(depth: usize) -> Result<(ProverKey, VerifierKey), PopError> {
   setup_circuit(LimitCircuit { w: LimitWitness::dummy(depth) })
 }
 
+/// Setup for the plain check over the limit tree at a Merkle depth: keys of its own, unrelated to `setup`'s and
+/// `setup_limit`'s.
+pub fn setup_enrolled(depth: usize) -> Result<(ProverKey, VerifierKey), PopError> {
+  if depth == 0 {
+    return Err(input_err("Merkle depth must be positive"));
+  }
+  setup_circuit(EnrolledCircuit { w: EnrolledWitness::dummy(depth) })
+}
+
 /// Setup for the entry circuit at a Merkle depth: keys of its own, unrelated to `setup`'s.
 pub fn setup_entry(depth: usize) -> Result<(ProverKey, VerifierKey), PopError> {
   if depth == 0 {
@@ -344,6 +371,12 @@ pub fn prove_accumulator(pk: &ProverKey, c: AccCircuit) -> Result<ProofOutput, P
 /// Proves a limited assertion; public values `[challenge_hi, challenge_lo, limit_root, epoch, limit, token]`.
 pub fn prove_limit(pk: &ProverKey, w: LimitWitness) -> Result<ProofOutput, PopError> {
   prove_circuit(pk, LimitCircuit { w })
+}
+
+/// Proves the plain check over the limit tree; public values `[challenge_hi, challenge_lo, limit_root]`, which a
+/// verifier expects as `expected_public_values` gives them for the limit tree's root.
+pub fn prove_enrolled(pk: &ProverKey, w: EnrolledWitness) -> Result<ProofOutput, PopError> {
+  prove_circuit(pk, EnrolledCircuit { w })
 }
 
 /// Proves an entry; public values `[challenge_hi, challenge_lo, merkle_root, event_hi, event_lo, n_hi, n_lo]`.

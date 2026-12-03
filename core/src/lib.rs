@@ -6,6 +6,7 @@
 
 pub mod api;
 pub mod circuit;
+pub mod enrolled;
 pub mod entry;
 pub mod gadgets;
 pub mod limit;

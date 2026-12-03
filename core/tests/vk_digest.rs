@@ -24,6 +24,11 @@ const ENTRY: [u8; 32] = [
   119, 20, 225, 140, 147, 83, 211, 19, 34, 250, 149, 227, 106, 86, 144, 97, 155, 238, 144, 45, 239, 240, 80,
   2, 38, 22, 142, 165, 128, 74, 151, 108,
 ];
+/// `EnrolledCircuit`: the plain check over the limit tree.
+const ENROLLED: [u8; 32] = [
+  41, 47, 182, 139, 57, 173, 155, 207, 166, 221, 42, 164, 246, 38, 130, 200, 4, 8, 65, 39, 88, 219, 200, 60,
+  162, 155, 191, 41, 140, 242, 174, 170,
+];
 
 fn bytes(digest: impl std::fmt::Debug) -> String {
   format!("{digest:?}")
@@ -50,4 +55,10 @@ fn limit_circuit_is_unchanged() {
 fn entry_circuit_is_unchanged() {
   let (_pk, vk) = api::setup_entry(DEPTH).unwrap();
   assert_eq!(bytes(vk.digest().unwrap()), bytes(ENTRY), "the entry circuit's constraints changed");
+}
+
+#[test]
+fn enrolled_circuit_is_unchanged() {
+  let (_pk, vk) = api::setup_enrolled(DEPTH).unwrap();
+  assert_eq!(bytes(vk.digest().unwrap()), bytes(ENROLLED), "EnrolledCircuit's constraints changed");
 }

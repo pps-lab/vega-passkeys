@@ -28,12 +28,13 @@ Everything below is private except the challenge and the root.
 4. `commitment(qx, qy)` is a leaf of a Merkle tree with the public root. The depth is the path
    length and is fixed at setup; the deployment uses 20.
 
-It comes in these forms (`core/src/circuit.rs`, `core/src/limit.rs`, `core/src/entry.rs`):
+It comes in these forms (`core/src/circuit.rs`, `core/src/limit.rs`, `core/src/enrolled.rs`, `core/src/entry.rs`):
 
 | | Circuit | Public values | Constraints (depth 20) |
 |---|---|---|---|
 | Combined | `PopCircuit`: 1–4 | `[challenge_hi, challenge_lo, merkle_root]` | 280,811 |
 | Limited (`limit.rs`) | `LimitCircuit`: 1–3, a leaf over the key and a secret, and a per-epoch token with a bounded counter | `[challenge_hi, challenge_lo, limit_root, epoch, limit, token]` | 282,005 |
+| Enrolled (`enrolled.rs`) | `EnrolledCircuit`: 1–3 and `LimitCircuit`'s leaf in the limit tree, with no epoch, counter or token: the plain check over that tree | `[challenge_hi, challenge_lo, limit_root]` | 281,390 |
 | Entry (`entry.rs`) | `EntryCircuit`: 1–4 with the `verena.enter` prefix, and the device's entry hash under the public event tag | `[challenge_hi, challenge_lo, merkle_root, event_hi, event_lo, n_hi, n_lo]` | 333,283 |
 | Split, signature | `SigCircuit`: 1–3 and the link | `[challenge_hi, challenge_lo, link]` | 275,260 |
 | Split, accumulator | `AccCircuit`: 4 for the leaf inside the link | `[link, merkle_root]` | 6,131 |
@@ -65,6 +66,7 @@ Differences from the Noir circuits:
 |---|---|
 | `core/src/circuit.rs` | `PopCircuit`, `SigCircuit`, `AccCircuit` (bellpepper R1CS) |
 | `core/src/limit.rs` | `LimitCircuit`: at most `limit` uses per epoch, with keys of its own |
+| `core/src/enrolled.rs` | `EnrolledCircuit`: some key in the limit tree signed, with keys of its own |
 | `core/src/entry.rs` | `EntryCircuit`: an event entry's signature, with the device's entry hash as a public output |
 | `core/src/gadgets.rs` | base64url, one-hot selection, digest→BigNat |
 | `core/src/poseidon.rs` | native and in-circuit Poseidon |
