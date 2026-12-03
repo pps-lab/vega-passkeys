@@ -10,6 +10,7 @@ mounted at `vega/`:
 
 - **proof-of-person** (verena.se): the widget's prover and the server's verifier (combined proof,
   single-threaded wasm), and the iOS app's on-device prover (`ffi/`).
+- **proof-of-person** also uses the Android Key Attestation prover in `android-key/`.
 - **zk-passkeys**: the browser benchmark (`browser-prover/`, split proof, multithreaded wasm) and
   the paper tables. Its Noir circuits are the reference implementation Vega is compared against.
 
@@ -68,6 +69,7 @@ Differences from the Noir circuits:
 | `core/examples/` | `bench_split` (native benchmark), `bench_native`, `vk_digest` (circuit fingerprint), `gen_vector`, `keyinfo` |
 | `wasm/` | wasm-bindgen API. Combined: `initProver`, `prove`, `initVerifier`, `verify`. Split: `initSignatureProver`, `proveSignature`, `initAccumulatorProver`, `proveAccumulator`. Helpers: `commitment`, `merkleNode`, `expectedPublicValues`. Feature `threads` adds `initThreadPool`. |
 | `ffi/` | UniFFI Swift bindings and the iOS build (see `ffi/IOS_INTEGRATION.md`) |
+| `android-key/` | a separate proof for proof-of-person's Android check: the phone's Android Key Attestation chain in zero knowledge (see `android-key/README.md`) |
 | `patches/` | applied to the pinned vega-prover (`web-time` instead of `std::time::Instant`, which panics in browsers) |
 
 ## Build and test

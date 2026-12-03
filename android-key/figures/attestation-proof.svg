@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1194" width="1120" height="1194">
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fafafa"/><line x1="0" y1="0" x2="0" y2="6" stroke="#d9d8d4" stroke-width="2.5"/></pattern></defs>
+<rect width="1120" height="1194" fill="#fafafa"/>
+<text x="20" y="30" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="17" font-weight="bold" fill="#1b1b1b" text-anchor="start">What the phone proves: zero-knowledge Android hardware check</text>
+<text x="20" y="52" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12" font-weight="normal" fill="#494949" text-anchor="start">Each field of the WebAuthn android-key attestation, by who checks it. Everything blue stays on the phone.</text>
+<rect x="20" y="67" width="14" height="14" rx="2" fill="#2a78d6"/>
+<text x="27" y="78" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">Z</text>
+<text x="40" y="78" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">proved in zero knowledge, private</text>
+<rect x="260" y="67" width="14" height="14" rx="2" fill="#eb6834"/>
+<text x="267" y="78" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">I</text>
+<text x="280" y="78" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">public input to the proof</text>
+<rect x="450" y="67" width="14" height="14" rx="2" fill="#1baf7a"/>
+<text x="457" y="78" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">V</text>
+<text x="470" y="78" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">sent and checked by the server in the clear</text>
+<rect x="740" y="67" width="14" height="14" rx="2" fill="url(#hatch)" stroke="#8a8984"/>
+<text x="760" y="78" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">present, not used</text>
+<rect x="20" y="98" width="720" height="1066" rx="2" fill="#f2f2f2" stroke="#d5d5d5" stroke-width="1"/>
+<text x="32" y="120" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">On the phone</tspan><tspan fill="#494949" font-weight="normal">  navigator.credentials.create() → android-key attestation</tspan></text>
+<rect x="32" y="136" width="696" height="50" rx="2" fill="#fff" stroke="#eb6834" stroke-width="1"/>
+<text x="44" y="156" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">clientDataJSON</tspan><tspan fill="#494949" font-weight="normal">  {type, challenge, origin}</tspan></text>
+<text x="44" y="174" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#494949" text-anchor="start">sent in the clear; the server checks type, its single-use challenge and the origin; SHA-256 → cdh, a public input</text>
+<rect x="32" y="198" width="696" height="92" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<text x="44" y="218" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">authenticatorData</tspan><tspan fill="#494949" font-weight="normal">  229 B with cdh: 4 SHA-256 blocks</tspan></text>
+<rect x="44" y="230" width="176.10000000000002" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="44" y="230" width="3" height="22" fill="#2a78d6"/>
+<text x="53" y="245" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">rpIdHash</tspan><tspan font-size="11" fill="#494949">  = SHA-256(rpId) ✓</tspan></text>
+<rect x="226.10000000000002" y="230" width="207.45000000000002" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="226.10000000000002" y="230" width="3" height="22" fill="#2a78d6"/>
+<text x="235.10000000000002" y="245" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">flags</tspan><tspan font-size="11" fill="#494949">  UP, UV set; BE, BS clear ✓</tspan></text>
+<rect x="439.55000000000007" y="230" width="77.85" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="439.55000000000007" y="230" width="3" height="22" fill="#8a8984"/>
+<text x="448.55000000000007" y="245" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">signCount</tspan></text>
+<rect x="523.4000000000001" y="230" width="164.3" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="523.4000000000001" y="230" width="3" height="22" fill="#8a8984"/>
+<text x="532.4000000000001" y="245" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">credentialId, COSE key</tspan></text>
+<text x="44" y="276" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#494949" text-anchor="start">signed message = authenticatorData ‖ cdh; cdh pinned as its last 32 bytes by SHA-256's length field ✓</text>
+<rect x="32" y="302" width="696" height="30" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<text x="44" y="322" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">attStmt.sig  σ</tspan><tspan fill="#494949" font-weight="normal">  ECDSA P-256 over SHA-256(authenticatorData ‖ cdh), verifies under key0 ✓</tspan></text>
+<rect x="32" y="344" width="696" height="808" rx="2" fill="#fff" stroke="#d5d5d5" stroke-width="1"/>
+<text x="44" y="366" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">attStmt.x5c</tspan><tspan fill="#494949" font-weight="normal">  five certificates, leaf first</tspan></text>
+<rect x="44" y="380" width="672" height="450" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="56" y="400" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">x5c[0]  Leaf: Android Keystore Key</tspan><tspan fill="#494949" font-weight="normal">  new for every check; 669 B TBS, 11 SHA-256 blocks</tspan></text>
+<text x="56" y="418" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#494949" text-anchor="start">TBSCertificate, walked as DER from byte 0: every element's tag and length checked, offsets chained ✓</text>
+<rect x="56" y="428" width="64.55000000000001" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="56" y="428" width="3" height="22" fill="#8a8984"/>
+<text x="65" y="443" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">version</tspan></text>
+<rect x="126.55000000000001" y="428" width="97.80000000000001" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="126.55000000000001" y="428" width="3" height="22" fill="#8a8984"/>
+<text x="135.55" y="443" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">serialNumber</tspan></text>
+<rect x="230.35000000000002" y="428" width="77.85" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="230.35000000000002" y="428" width="3" height="22" fill="#8a8984"/>
+<text x="239.35000000000002" y="443" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">signature</tspan></text>
+<rect x="314.20000000000005" y="428" width="57.900000000000006" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="314.20000000000005" y="428" width="3" height="22" fill="#8a8984"/>
+<text x="323.20000000000005" y="443" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">issuer</tspan></text>
+<rect x="378.1" y="428" width="71.2" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="378.1" y="428" width="3" height="22" fill="#8a8984"/>
+<text x="387.1" y="443" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">validity</tspan></text>
+<rect x="455.3" y="428" width="64.55000000000001" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="455.3" y="428" width="3" height="22" fill="#8a8984"/>
+<text x="464.3" y="443" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">subject</tspan></text>
+<rect x="56" y="456" width="250.2" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="56" y="456" width="3" height="22" fill="#2a78d6"/>
+<text x="65" y="471" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">subjectPublicKeyInfo</tspan><tspan font-size="11" fill="#494949">  = key0 (P-256) ✓</tspan></text>
+<rect x="312.2" y="456" width="235.0" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="312.2" y="456" width="3" height="22" fill="#2a78d6"/>
+<text x="321.2" y="471" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">extensions</tspan><tspan font-size="11" fill="#494949">  keyUsage, attestation ext</tspan></text>
+<rect x="56" y="488" width="648" height="308" rx="2" fill="#fbfcfe" stroke="#2a78d6" stroke-width="1"/>
+<text x="66" y="506" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">KeyDescription</tspan><tspan fill="#494949" font-weight="normal">  extension 1.3.6.1.4.1.11129.2.1.17, not critical, 8 fields ✓</tspan></text>
+<rect x="66" y="516" width="137.7" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="66" y="516" width="3" height="22" fill="#8a8984"/>
+<text x="75" y="531" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">attestationVersion</tspan></text>
+<rect x="209.7" y="516" width="288.20000000000005" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="209.7" y="516" width="3" height="22" fill="#2a78d6"/>
+<text x="218.7" y="531" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">attestationSecurityLevel</tspan><tspan font-size="11" fill="#494949">  TEE or StrongBox ✓</tspan></text>
+<rect x="66" y="544" width="111.10000000000001" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="66" y="544" width="3" height="22" fill="#8a8984"/>
+<text x="75" y="559" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">keyMintVersion</tspan></text>
+<rect x="183.10000000000002" y="544" width="261.6" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="183.10000000000002" y="544" width="3" height="22" fill="#2a78d6"/>
+<text x="192.10000000000002" y="559" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">keyMintSecurityLevel</tspan><tspan font-size="11" fill="#494949">  TEE or StrongBox ✓</tspan></text>
+<rect x="450.70000000000005" y="544" width="71.2" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="450.70000000000005" y="544" width="3" height="22" fill="#8a8984"/>
+<text x="459.70000000000005" y="559" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">uniqueId</tspan></text>
+<rect x="66" y="572" width="489.6" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="66" y="572" width="3" height="22" fill="#2a78d6"/>
+<text x="75" y="587" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">attestationChallenge</tspan><tspan font-size="11" fill="#494949">  exactly 32 bytes = cdh ✓  (binds the leaf to this session)</tspan></text>
+<rect x="66" y="604" width="628" height="60" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<text x="76" y="621" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">softwareEnforced</tspan><tspan fill="#494949" font-weight="normal">  all items walked; no noAuthRequired ✓</tspan></text>
+<rect x="76" y="632" width="476.3" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="76" y="632" width="3" height="22" fill="#2a78d6"/>
+<text x="85" y="647" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">attestationApplicationId</tspan><tspan font-size="11" fill="#494949">  only com.google.android.gms/gsf, signer f0fd…db83 ✓</tspan></text>
+<rect x="558.3" y="632" width="124.4" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="558.3" y="632" width="3" height="22" fill="#8a8984"/>
+<text x="567.3" y="647" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">creationDateTime</tspan></text>
+<rect x="66" y="674" width="628" height="112" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<text x="76" y="691" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">hardwareEnforced</tspan><tspan fill="#494949" font-weight="normal">  all 13 items walked; no noAuthRequired ✓</tspan></text>
+<rect x="76" y="702" width="158.05" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="76" y="702" width="3" height="22" fill="#2a78d6"/>
+<text x="85" y="717" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">purpose</tspan><tspan font-size="11" fill="#494949">  contains SIGN ✓</tspan></text>
+<rect x="240.05" y="702" width="134.3" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="240.05" y="702" width="3" height="22" fill="#2a78d6"/>
+<text x="249.05" y="717" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">userAuthType</tspan><tspan font-size="11" fill="#494949">  ≠ 0 ✓</tspan></text>
+<rect x="380.35" y="702" width="128.60000000000002" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="380.35" y="702" width="3" height="22" fill="#2a78d6"/>
+<text x="389.35" y="717" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">origin</tspan><tspan font-size="11" fill="#494949">  GENERATED ✓</tspan></text>
+<rect x="76" y="730" width="367.05000000000007" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="76" y="730" width="3" height="22" fill="#2a78d6"/>
+<text x="85" y="745" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">rootOfTrust</tspan><tspan font-size="11" fill="#494949">  deviceLocked TRUE, verifiedBootState Verified ✓</tspan></text>
+<rect x="76" y="758" width="77.85" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="76" y="758" width="3" height="22" fill="#8a8984"/>
+<text x="85" y="773" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">algorithm</tspan></text>
+<rect x="159.85" y="758" width="64.55000000000001" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="159.85" y="758" width="3" height="22" fill="#8a8984"/>
+<text x="168.85" y="773" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">keySize</tspan></text>
+<rect x="230.4" y="758" width="57.900000000000006" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="230.4" y="758" width="3" height="22" fill="#8a8984"/>
+<text x="239.4" y="773" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">digest</tspan></text>
+<rect x="294.3" y="758" width="64.55000000000001" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="294.3" y="758" width="3" height="22" fill="#8a8984"/>
+<text x="303.3" y="773" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">ecCurve</tspan></text>
+<rect x="364.85" y="758" width="91.15" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="364.85" y="758" width="3" height="22" fill="#8a8984"/>
+<text x="373.85" y="773" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">authTimeout</tspan></text>
+<rect x="462.0" y="758" width="77.85" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="462.0" y="758" width="3" height="22" fill="#8a8984"/>
+<text x="471.0" y="773" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">osVersion</tspan></text>
+<rect x="545.85" y="758" width="97.80000000000001" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="545.85" y="758" width="3" height="22" fill="#8a8984"/>
+<text x="554.85" y="773" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">patch levels</tspan></text>
+<text x="56" y="816" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1b1b1b" text-anchor="start">signatureValue: ECDSA P-256 over SHA-256(TBS) under key1 ✓</text>
+<line x1="84" y1="870" x2="84" y2="836" stroke="#626262" stroke-width="1"/>
+<path d="M80,837 L84,830 L88,837" fill="none" stroke="#626262" stroke-width="1"/>
+<text x="94" y="854.0" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#626262" text-anchor="start">issued and signed by</text>
+<rect x="44" y="870" width="672" height="108" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="56" y="890" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">x5c[1]  Device key (remote key provisioning)</tspan><tspan fill="#494949" font-weight="normal">  valid ~15 days: a device pseudonym; 565 B TBS, 9 blocks</tspan></text>
+<rect x="56" y="902" width="97.80000000000001" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="56" y="902" width="3" height="22" fill="#8a8984"/>
+<text x="65" y="917" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">serialNumber</tspan></text>
+<rect x="159.8" y="902" width="57.900000000000006" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="159.8" y="902" width="3" height="22" fill="#8a8984"/>
+<text x="168.8" y="917" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">issuer</tspan></text>
+<rect x="223.70000000000002" y="902" width="64.55000000000001" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="223.70000000000002" y="902" width="3" height="22" fill="#8a8984"/>
+<text x="232.70000000000002" y="917" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">subject</tspan></text>
+<rect x="294.25" y="902" width="157.65" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="294.25" y="902" width="3" height="22" fill="#8a8984"/>
+<text x="303.25" y="917" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">extensions (RKP info)</tspan></text>
+<rect x="56" y="930" width="187.5" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="56" y="930" width="3" height="22" fill="#2a78d6"/>
+<text x="65" y="945" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">validity</tspan><tspan font-size="11" fill="#494949">  overlaps [Ts, Te] ✓</tspan></text>
+<rect x="249.5" y="930" width="204.6" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="249.5" y="930" width="3" height="22" fill="#2a78d6"/>
+<text x="258.5" y="945" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">subjectPublicKeyInfo</tspan><tspan font-size="11" fill="#494949">  = key1 ✓</tspan></text>
+<text x="56" y="970" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1b1b1b" text-anchor="start">signatureValue: ECDSA P-256 over SHA-256(TBS) under key2 ✓</text>
+<line x1="84" y1="1018" x2="84" y2="984" stroke="#626262" stroke-width="1"/>
+<path d="M80,985 L84,978 L88,985" fill="none" stroke="#626262" stroke-width="1"/>
+<text x="94" y="1002.0" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#626262" text-anchor="start">issued and signed by</text>
+<rect x="44" y="1018" width="672" height="46" rx="2" fill="#fff" stroke="#eb6834" stroke-width="1.4"/>
+<text x="56" y="1037" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">x5c[2]  Droid CA3</tspan><tspan fill="#494949" font-weight="normal">  P-256; its key2 is a public input; sent</tspan></text>
+<text x="56" y="1054" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#494949" text-anchor="start">the server verifies it in the clear: CA, valid, not revoked, signed by Droid CA2</text>
+<line x1="84" y1="1094" x2="84" y2="1070" stroke="#626262" stroke-width="1"/>
+<path d="M80,1071 L84,1064 L88,1071" fill="none" stroke="#626262" stroke-width="1"/>
+<text x="94" y="1083.0" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#626262" text-anchor="start">issued and signed by</text>
+<rect x="44" y="1094" width="330.0" height="46" rx="2" fill="#fff" stroke="#1baf7a" stroke-width="1.4"/>
+<text x="56" y="1113" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">x5c[3]  Droid CA2</tspan><tspan fill="#494949" font-weight="normal">  P-384</tspan></text>
+<text x="56" y="1130" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#494949" text-anchor="start">CA; key pinned ✓</text>
+<rect x="386.0" y="1094" width="330.0" height="46" rx="2" fill="#fff" stroke="#1baf7a" stroke-width="1.4"/>
+<text x="398.0" y="1113" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">x5c[4]  Key Attestation CA1</tspan><tspan fill="#494949" font-weight="normal">  root</tspan></text>
+<text x="398.0" y="1130" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#494949" text-anchor="start">pinned Google root ✓</text>
+<line x1="374.0" y1="1117" x2="386.0" y2="1117" stroke="#626262"/>
+<rect x="760" y="98" width="340" height="89" rx="2" fill="#f2f2f2" stroke="#d5d5d5" stroke-width="1.2"/>
+<text x="772" y="118" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">Server → phone</tspan></text>
+<text x="772" y="138" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">challenge (32 B, single use, 2 min)</text>
+<text x="772" y="155" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">session window [Ts, Te], rounded to the minute</text>
+<text x="772" y="172" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">mode: zero knowledge (default) or ?zk=0</text>
+<rect x="760" y="201" width="340" height="186" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1.2"/>
+<text x="772" y="221" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">Proof π</tspan><tspan fill="#494949" font-weight="normal">  Vega, made in the browser</tspan></text>
+<text x="772" y="241" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">public inputs: SHA-256(cdj), key2 (x5c[2]),</text>
+<text x="772" y="258" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">   SHA-256(rpId), [Ts, Te]</text>
+<text x="772" y="281" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">SHA-256: authData‖cdh, leaf TBS, device TBS</text>
+<text x="772" y="298" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">   = 24 blocks in 16 step instances (2 each),</text>
+<text x="772" y="315" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">   folded with NeutronNova</text>
+<text x="772" y="332" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">core: 3 × ECDSA P-256 (21k constraints),</text>
+<text x="772" y="349" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">   DER walks and checks (43k): 64k total</text>
+<text x="772" y="372" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">96 kB; Pixel 7: 2.6–3.1 s on 4 threads</text>
+<rect x="760" y="401" width="340" height="106" rx="2" fill="#fff" stroke="#1baf7a" stroke-width="1.2"/>
+<text x="772" y="421" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">Phone → server</tspan></text>
+<text x="772" y="441" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">π, clientDataJSON, x5c[2..4] (Google's</text>
+<text x="772" y="458" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">public certificates)</text>
+<text x="772" y="475" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">server: chain to pinned root, CA2 key pin,</text>
+<text x="772" y="492" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">revocation, then Verify(π)  (0.25 s)</text>
+<rect x="760" y="521" width="340" height="106" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1.2"/>
+<text x="772" y="541" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">Never leaves the phone</tspan></text>
+<text x="772" y="561" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">authenticatorData, σ, credential ID and key,</text>
+<text x="772" y="578" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">x5c[0] (leaf), x5c[1] (device key, serial,</text>
+<text x="772" y="595" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">build fingerprint), all KeyDescription values</text>
+<text x="772" y="612" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">beyond the checks above</text>
+<rect x="760" y="641" width="340" height="89" rx="2" fill="#f2f2f2" stroke="#d5d5d5" stroke-width="1.2"/>
+<text x="772" y="661" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">Not covered</tspan></text>
+<text x="772" y="681" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">revocation of x5c[0..1] (private serials;</text>
+<text x="772" y="698" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">x5c[1] lives ~15 days); per-device rate limits</text>
+<text x="772" y="715" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">(no nullifier); factory-key (non-RKP) phones</text>
+</svg>
