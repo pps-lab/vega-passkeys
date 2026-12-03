@@ -41,7 +41,7 @@
   <!-- client local computation -->
   <rect x="160" y="160" width="172" height="38" rx="2" fill="#fff" stroke="#000" stroke-width="0.8"/>
   <text x="166" y="175"><tspan font-style="italic">π</tspan> ← <tspan font-family="sans-serif" font-size="10">Prove</tspan>(<tspan font-family="sans-serif" font-size="10">att</tspan>; <tspan font-style="italic">H</tspan>(<tspan font-family="sans-serif" font-size="10">cdj</tspan>), <tspan font-family="sans-serif" font-size="10">pk</tspan><tspan font-family="sans-serif" font-size="7.5" dy="2">CA3</tspan><tspan dy="-2">,</tspan></text>
-  <text x="196" y="191"><tspan font-style="italic">H</tspan>(<tspan font-family="sans-serif" font-size="10">rpId</tspan>), [<tspan font-style="italic">T</tspan><tspan font-size="8" dy="2">s</tspan><tspan dy="-2">, </tspan><tspan font-style="italic">T</tspan><tspan font-size="8" dy="2">e</tspan><tspan dy="-2">])</tspan></text>
+  <text x="196" y="191">[<tspan font-style="italic">T</tspan><tspan font-size="8" dy="2">s</tspan><tspan dy="-2">, </tspan><tspan font-style="italic">T</tspan><tspan font-size="8" dy="2">e</tspan><tspan dy="-2">])</tspan></text>
 
   <!-- client -> server: proof -->
   <line x1="246" y1="223" x2="422" y2="223" stroke="#000" stroke-width="1.4" marker-end="url(#a)"/>
@@ -59,7 +59,7 @@
     <text x="39" y="320"><tspan font-style="italic" fill="#000">π</tspan>: <tspan font-style="italic">σ</tspan> verifies under the leaf key; leaf ← device key ← pk<tspan font-size="7.5" dy="2">CA3</tspan><tspan dy="-2">;</tspan></text>
     <text x="39" y="334">fields reached by DER walks from byte 0; challenge = H(cdj);</text>
     <text x="39" y="348">TEE/StrongBox, generated, user auth, locked + verified boot;</text>
-    <text x="39" y="362">attesting app = Play Services; rpIdHash = H(rpId), UP, UV;</text>
+    <text x="39" y="362">attesting app = Play Services; UP, UV;</text>
     <text x="39" y="376">device cert valid within [T<tspan font-size="7.5" dy="2">s</tspan><tspan dy="-2">, T</tspan><tspan font-size="7.5" dy="2">e</tspan><tspan dy="-2">].</tspan></text>
     <text x="39" y="394">Stays on the phone: leaf, device cert (x5c[0..1]), ad, σ.</text>
   </g>

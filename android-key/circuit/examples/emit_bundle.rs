@@ -19,7 +19,6 @@ fn main() {
     "cdh": hex::encode(w.cdh),
     "time": w.now,
     "timeEnd": w.now_end,
-    "rpIdHash": hex::encode(w.rp_id_hash),
   });
   std::fs::write(&a[2], serde_json::to_string_pretty(&out).unwrap()).unwrap();
 }

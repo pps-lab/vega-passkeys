@@ -21,18 +21,18 @@
 <text x="44" y="174" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#494949" text-anchor="start">sent in the clear; the server checks type, its single-use challenge and the origin; SHA-256 → cdh, a public input</text>
 <rect x="32" y="198" width="696" height="92" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
 <text x="44" y="218" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">authenticatorData</tspan><tspan fill="#494949" font-weight="normal">  229 B with cdh: 4 SHA-256 blocks</tspan></text>
-<rect x="44" y="230" width="176.10000000000002" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
-<rect x="44" y="230" width="3" height="22" fill="#2a78d6"/>
-<text x="53" y="245" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">rpIdHash</tspan><tspan font-size="11" fill="#494949">  = SHA-256(rpId) ✓</tspan></text>
-<rect x="226.10000000000002" y="230" width="207.45000000000002" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
-<rect x="226.10000000000002" y="230" width="3" height="22" fill="#2a78d6"/>
-<text x="235.10000000000002" y="245" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">flags</tspan><tspan font-size="11" fill="#494949">  UP, UV set; BE, BS clear ✓</tspan></text>
-<rect x="439.55000000000007" y="230" width="77.85" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
-<rect x="439.55000000000007" y="230" width="3" height="22" fill="#8a8984"/>
-<text x="448.55000000000007" y="245" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">signCount</tspan></text>
-<rect x="523.4000000000001" y="230" width="164.3" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
-<rect x="523.4000000000001" y="230" width="3" height="22" fill="#8a8984"/>
-<text x="532.4000000000001" y="245" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">credentialId, COSE key</tspan></text>
+<rect x="44" y="230" width="71.2" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="44" y="230" width="3" height="22" fill="#8a8984"/>
+<text x="53" y="245" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">rpIdHash</tspan></text>
+<rect x="121.2" y="230" width="207.45000000000002" height="22" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
+<rect x="121.2" y="230" width="3" height="22" fill="#2a78d6"/>
+<text x="130.2" y="245" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1b1b1b">flags</tspan><tspan font-size="11" fill="#494949">  UP, UV set; BE, BS clear ✓</tspan></text>
+<rect x="334.65000000000003" y="230" width="77.85" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="334.65000000000003" y="230" width="3" height="22" fill="#8a8984"/>
+<text x="343.65000000000003" y="245" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">signCount</tspan></text>
+<rect x="418.5" y="230" width="164.3" height="22" rx="2" fill="url(#hatch)" stroke="#8a8984" stroke-width="1"/>
+<rect x="418.5" y="230" width="3" height="22" fill="#8a8984"/>
+<text x="427.5" y="245" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#626262">credentialId, COSE key</tspan></text>
 <text x="44" y="276" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#494949" text-anchor="start">signed message = authenticatorData ‖ cdh; cdh pinned as its last 32 bytes by SHA-256's length field ✓</text>
 <rect x="32" y="302" width="696" height="30" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1"/>
 <text x="44" y="322" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">attStmt.sig  σ</tspan><tspan fill="#494949" font-weight="normal">  ECDSA P-256 over SHA-256(authenticatorData ‖ cdh), verifies under key0 ✓</tspan></text>
@@ -177,7 +177,7 @@
 <rect x="760" y="201" width="340" height="186" rx="2" fill="#fff" stroke="#2a78d6" stroke-width="1.2"/>
 <text x="772" y="221" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#1b1b1b" text-anchor="start"><tspan font-weight="bold">Proof π</tspan><tspan fill="#494949" font-weight="normal">  Vega, made in the browser</tspan></text>
 <text x="772" y="241" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">public inputs: SHA-256(cdj), key2 (x5c[2]),</text>
-<text x="772" y="258" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">   SHA-256(rpId), [Ts, Te]</text>
+<text x="772" y="258" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">   [Ts, Te]</text>
 <text x="772" y="281" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">SHA-256: authData‖cdh, leaf TBS, device TBS</text>
 <text x="772" y="298" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">   = 24 blocks in 16 step instances (2 each),</text>
 <text x="772" y="315" font-family="'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#494949" text-anchor="start">   folded with NeutronNova</text>

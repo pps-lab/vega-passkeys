@@ -91,7 +91,7 @@ ay = cy + 62
 box(PX + 12, ay, PW - 24, 92, stroke=P)
 head(PX + 24, ay + 20, "authenticatorData", "229 B with cdh: 4 SHA-256 blocks")
 cx = PX + 24
-cx = chip(cx, ay + 32, "rpIdHash", "P", note="= SHA-256(rpId) ✓")
+cx = chip(cx, ay + 32, "rpIdHash", "X")
 cx = chip(cx, ay + 32, "flags", "P", note="UP, UV set; BE, BS clear ✓")
 cx = chip(cx, ay + 32, "signCount", "X")
 chip(cx, ay + 32, "credentialId, COSE key", "X")
@@ -218,7 +218,7 @@ ry = panel(ry, 112, LINE, "Server → phone", None, [
 ], fill=SURF2)
 ry = panel(ry, 268, P, "Proof π", "Vega, made in the browser", [
     "public inputs: SHA-256(cdj), key2 (x5c[2]),",
-    "   SHA-256(rpId), [Ts, Te]",
+    "   [Ts, Te]",
     "",
     "SHA-256: authData‖cdh, leaf TBS, device TBS",
     "   = 24 blocks in 16 step instances (2 each),",

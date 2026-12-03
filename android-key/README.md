@@ -9,11 +9,12 @@ verifier in Node (`android-key/zk/`).
 ## Statement
 
 Public: `cdh = SHA-256(clientDataJSON)`, the P-256 key of cert [2] (Google's "Droid CA3"; certs
-[2..] are checked outside the circuit), `SHA-256(rpId)`, and a time window [start, end] the server
-issues with the challenge. Private: cert [0] (leaf), cert [1], `attStmt.sig`, `authData`.
+[2..] are checked outside the circuit), and a time window [start, end] the server issues with the
+challenge. Private: cert [0] (leaf), cert [1], `attStmt.sig`, `authData` (including its rpIdHash).
 
-- `attStmt.sig` verifies under the leaf key over `SHA-256(authData ‖ cdh)`; authData's rpIdHash
-  is public, UP and UV are set, BE and BS are clear.
+- `attStmt.sig` verifies under the leaf key over `SHA-256(authData ‖ cdh)`; UP and UV are set, BE
+  and BS are clear. authData's rpIdHash is not checked: cdh ties the attestation to
+  clientDataJSON, whose origin and challenge the verifier checks itself.
 - cert [0] verifies under cert [1]'s key, cert [1] under key2. cert [1]'s validity overlaps the
   time window.
 - In the leaf's KeyDescription: attestationChallenge = cdh; attestation and KeyMint security levels

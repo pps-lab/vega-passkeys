@@ -1,7 +1,7 @@
 //! The core circuit and the prover's witness.
 //!
-//! Public: cdh = SHA-256(clientDataJSON), the P-256 key of cert [2] (key2), SHA-256 of the RP ID,
-//! and the session's time window. Private: cert [1], cert [0], attStmt.sig, authData. What the
+//! Public: cdh = SHA-256(clientDataJSON), the P-256 key of cert [2] (key2), and the session's time
+//! window. Private: cert [1], cert [0], attStmt.sig, authData. What the
 //! precommitted segment proves is in `statement.rs`; the rest segment compares its facts with the
 //! public values.
 
@@ -27,7 +27,7 @@ pub const TBS1_BLOCKS: usize = 10;
 pub const PER_INSTANCE: usize = 2;
 
 /// Number of public values of the core.
-pub const PUBLIC_LEN: usize = 8;
+pub const PUBLIC_LEN: usize = 6;
 
 pub fn layout() -> Layout {
   Layout::pack(&[AUTH_BLOCKS, TBS0_BLOCKS, TBS1_BLOCKS], PER_INSTANCE)
@@ -48,7 +48,6 @@ pub struct Witness {
   /// Why the leaf walk could not be planned (unsupported shape), if it could not.
   pub leaf_plan_err: Option<String>,
   pub cert1_plan: Option<crate::walk::TbsPlan>,
-  pub rp_id_hash: [u8; 32],
   /// The session's time window [now, now_end] (YYYYMMDDHHMMSS, UTC), which must overlap cert [1]'s
   /// validity: notBefore ≤ now_end and now ≤ notAfter.
   pub now: u64,
@@ -79,7 +78,6 @@ impl Witness {
       leaf_plan,
       leaf_plan_err,
       cert1_plan,
-      rp_id_hash: att.auth_data.get(..32).and_then(|b| b.try_into().ok()).ok_or("authData too short")?,
       now,
       now_end: now,
       tbs0: c0.tbs,
@@ -153,15 +151,13 @@ impl Core {
     Core { layout: layout(), w: None, table: None }
   }
 
-  /// The public values: cdh (2 halves), key2 (x, y), rpIdHash (2 halves), window start and end.
-  pub fn public(cdh: &[u8; 32], key2: &PublicKey, rp_id_hash: &[u8; 32], start: u64, end: u64) -> Vec<t256::Scalar> {
+  /// The public values: cdh (2 halves), key2 (x, y), window start and end.
+  pub fn public(cdh: &[u8; 32], key2: &PublicKey, start: u64, end: u64) -> Vec<t256::Scalar> {
     vec![
       from_be(&cdh[..16]),
       from_be(&cdh[16..]),
       from_be(&key2.x),
       from_be(&key2.y),
-      from_be(&rp_id_hash[..16]),
-      from_be(&rp_id_hash[16..]),
       t256::Scalar::from(start),
       t256::Scalar::from(end),
     ]
@@ -171,7 +167,7 @@ impl Core {
 impl VegaCircuit<T256HyraxEngine> for Core {
   fn public_values(&self) -> Result<Vec<t256::Scalar>, SynthesisError> {
     let w = self.w.as_deref().ok_or(SynthesisError::AssignmentMissing)?;
-    Ok(Self::public(&w.cdh, &w.key2, &w.rp_id_hash, w.now, w.now_end))
+    Ok(Self::public(&w.cdh, &w.key2, w.now, w.now_end))
   }
 
   fn shared<CS: ConstraintSystem<t256::Scalar>>(&self, cs: &mut CS) -> Result<Vec<AllocatedNum<t256::Scalar>>, SynthesisError> {

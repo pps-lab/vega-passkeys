@@ -13,10 +13,10 @@ fn load(name: &str) -> android_key::vector::Vector {
 }
 
 /// Proves for a witness and verifies against the given public values; Err if either fails.
-fn prove_verify(keys: &api::Keys, w: &Arc<Witness>, cdh: &[u8; 32], key2: &PublicKey, rp: &[u8; 32], time: u64) -> Result<(), String> {
+fn prove_verify(keys: &api::Keys, w: &Arc<Witness>, cdh: &[u8; 32], key2: &PublicKey, time: u64) -> Result<(), String> {
   let end = if time == w.now { w.now_end } else { time };
   let proof = api::prove(keys, w)?;
-  api::verify(keys, &proof, cdh, key2, rp, time, end)
+  api::verify(keys, &proof, cdh, key2, time, end)
 }
 
 #[test]
@@ -25,22 +25,21 @@ fn proof() {
   let v = load("output-vector.json");
   let key2 = PublicKey { x: v.key2.0, y: v.key2.1 };
   let w = Witness::new(&v.attestation, v.key2).unwrap();
-  let (cdh, rp, time) = (w.cdh, w.rp_id_hash, w.now);
+  let (cdh, time) = (w.cdh, w.now);
   let honest = Arc::new(w.clone());
-  prove_verify(&keys, &honest, &cdh, &key2, &rp, time).expect("the Pixel 7 attestation proves");
+  prove_verify(&keys, &honest, &cdh, &key2, time).expect("the Pixel 7 attestation proves");
 
   // Wrong public values.
   let flip = |mut b: [u8; 32]| {
     b[31] ^= 1;
     b
   };
-  assert!(prove_verify(&keys, &honest, &flip(cdh), &key2, &rp, time).is_err(), "other cdh");
-  assert!(prove_verify(&keys, &honest, &cdh, &key2, &flip(rp), time).is_err(), "other RP ID");
-  assert!(prove_verify(&keys, &honest, &cdh, &key2, &rp, time + 100).is_err(), "other time");
+  assert!(prove_verify(&keys, &honest, &flip(cdh), &key2, time).is_err(), "other cdh");
+  assert!(prove_verify(&keys, &honest, &cdh, &key2, time + 100).is_err(), "other time");
 
   // A time outside cert [1]'s validity cannot be proved.
   let late = Arc::new(w.clone().with_now(20_991_231_000_000));
-  assert!(prove_verify(&keys, &late, &cdh, &key2, &rp, late.now).is_err(), "cert [1] expired");
+  assert!(prove_verify(&keys, &late, &cdh, &key2, late.now).is_err(), "cert [1] expired");
 
   // Pointing the walk elsewhere: every mutation must break the proof.
   let lp = w.leaf_plan.clone().unwrap();
@@ -56,7 +55,7 @@ fn proof() {
     let mut p = lp.clone();
     m(&mut p);
     w2.leaf_plan = Some(p);
-    assert!(prove_verify(&keys, &Arc::new(w2), &cdh, &key2, &rp, time).is_err(), "{name}");
+    assert!(prove_verify(&keys, &Arc::new(w2), &cdh, &key2, time).is_err(), "{name}");
   }
 
   // The synthetic vector is well formed but signed by test keys and attested by an app that is
@@ -64,7 +63,7 @@ fn proof() {
   let s = load("synthetic.json");
   let ws = Witness::new(&s.attestation, s.key2).unwrap();
   let k2 = PublicKey { x: s.key2.0, y: s.key2.1 };
-  assert!(prove_verify(&keys, &Arc::new(ws.clone()), &ws.cdh, &k2, &ws.rp_id_hash, ws.now).is_err(), "attesting app");
+  assert!(prove_verify(&keys, &Arc::new(ws.clone()), &ws.cdh, &k2, ws.now).is_err(), "attesting app");
 
   // The planted-challenge vector: a fake KeyDescription that passes the checks is planted in the
   // 128-byte challenge, and the real one fails them. The walk reaches the real fields, so there is
@@ -76,5 +75,5 @@ fn proof() {
   // Reuse the Pixel's walk shape against these bytes: still no proof.
   let mut wp2 = wp.clone();
   wp2.leaf_plan = Some(lp.clone());
-  assert!(prove_verify(&keys, &Arc::new(wp2), &wp.cdh, &k2, &wp.rp_id_hash, wp.now).is_err(), "planted challenge");
+  assert!(prove_verify(&keys, &Arc::new(wp2), &wp.cdh, &k2, wp.now).is_err(), "planted challenge");
 }

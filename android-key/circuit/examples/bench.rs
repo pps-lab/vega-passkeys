@@ -34,7 +34,7 @@ fn main() {
     let proof = api::prove(&keys, &w).unwrap();
     let p = ms(t);
     let t = Instant::now();
-    api::verify(&keys, &proof, &w.cdh, &key2, &w.rp_id_hash, w.now, w.now_end).unwrap();
+    api::verify(&keys, &proof, &w.cdh, &key2, w.now, w.now_end).unwrap();
     if i > 0 {
       prove.push(p);
       verify.push(ms(t));

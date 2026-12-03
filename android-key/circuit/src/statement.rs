@@ -1,10 +1,11 @@
 //! The precommitted segment of the core: everything that does not involve a public value. Every
 //! field is reached by a DER walk anchored at byte 0 of each signed certificate (`walk.rs`).
 //! Returns the facts the rest segment compares with the public values: cdh (2 halves), key2 (x, y),
-//! rpIdHash (2 halves), the session window start and end (YYYYMMDDHHMMSS).
+//! the session window start and end (YYYYMMDDHHMMSS).
 //!
-//! - authData ‖ cdh: cdh is the signed message's last 32 bytes; rpIdHash (public); flags UP and UV
-//!   set, BE and BS clear.
+//! - authData ‖ cdh: cdh is the signed message's last 32 bytes; flags UP and UV set, BE and BS
+//!   clear. authData's rpIdHash is not compared with anything: cdh binds the attestation to
+//!   clientDataJSON (attestationChallenge and attStmt.sig), whose origin the verifier checks.
 //! - Leaf (TBS0): the subjectPublicKeyInfo is the 7th element of the TBSCertificate (key0); the
 //!   extensions are the 8th and last; the attestation extension is one of them (OID
 //!   1.3.6.1.4.1.11129.2.1.17, not critical); its KeyDescription has eight fields;
@@ -103,7 +104,6 @@ pub fn precommitted<CS: ConstraintSystem<t256::Scalar>>(
   let (auth_msg, _) = Message::open(cs.namespace(|| "auth header"), cells, regions[0], w.map(|w| table::last_block(w.auth_msg.len())))?;
   let head = auth_msg.read(cs.namespace(|| "rpIdHash and flags"), w.map(|_| 0), 33)?;
   equal(cs.namespace(|| "authData header at 0"), &head.offset, &Lc::zero());
-  let rp_id = [pack_bytes(&head.bytes[..16]), pack_bytes(&head.bytes[16..32])];
   let flags = bits(cs.namespace(|| "flags"), &head.bytes[32], 8)?;
   // Most significant first: bit k (value 2^k) is flags[7 − k]. UP = 0x01, UV = 0x04, BE = 0x08, BS = 0x10.
   equal(cs.namespace(|| "UP"), &Lc::bit(&flags[7]), &one());
@@ -253,6 +253,6 @@ pub fn precommitted<CS: ConstraintSystem<t256::Scalar>>(
   verify(cs.namespace(|| "sig0 under key1"), &d0, &key1, w.map(|w| &w.sig0))?;
   verify(cs.namespace(|| "attStmt.sig under key0"), &auth_digest, &key0, w.map(|w| &w.sig_att))?;
 
-  let facts = [cdh[0].clone(), cdh[1].clone(), key2.x, key2.y, rp_id[0].clone(), rp_id[1].clone(), start, end];
+  let facts = [cdh[0].clone(), cdh[1].clone(), key2.x, key2.y, start, end];
   facts.iter().enumerate().map(|(i, lc)| to_num(cs.namespace(|| format!("fact {i}")), lc)).collect()
 }

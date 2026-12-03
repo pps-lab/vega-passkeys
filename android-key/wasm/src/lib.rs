@@ -95,10 +95,10 @@ impl Verifier {
     Ok(Verifier { keys: api::setup().map_err(err)? })
   }
 
-  /// Verifies a proof for public cdh = SHA-256(clientDataJSON), cert [2]'s P-256 key (x, y),
-  /// SHA-256 of the RP ID (32 bytes each) and the session window [time, time_end]
-  /// (YYYYMMDDHHMMSS UTC, issued by the caller). Throws on rejection.
-  pub fn verify(&self, proof: &[u8], cdh: &[u8], key2_x: &[u8], key2_y: &[u8], rp_id_hash: &[u8], time: f64, time_end: f64) -> Result<(), JsError> {
+  /// Verifies a proof for public cdh = SHA-256(clientDataJSON), cert [2]'s P-256 key (x, y), 32
+  /// bytes each, and the session window [time, time_end] (YYYYMMDDHHMMSS UTC, issued by the
+  /// caller). Throws on rejection.
+  pub fn verify(&self, proof: &[u8], cdh: &[u8], key2_x: &[u8], key2_y: &[u8], time: f64, time_end: f64) -> Result<(), JsError> {
     let arr = |b: &[u8], what: &str| -> Result<[u8; 32], JsError> { b.try_into().map_err(|_| JsError::new(&format!("{what} must be 32 bytes"))) };
     if proof.len() > 1 << 20 {
       return Err(JsError::new("proof too large"));
@@ -107,6 +107,6 @@ impl Verifier {
     // two empty fields) verifying during a rollout; appended bytes don't change what is proved.
     let p: api::Proof = bincode::deserialize(proof).map_err(|e| JsError::new(&format!("malformed proof: {e}")))?;
     let key2 = android_key::vendor::p256::PublicKey { x: arr(key2_x, "key2 x")?, y: arr(key2_y, "key2 y")? };
-    api::verify(&self.keys, &p, &arr(cdh, "cdh")?, &key2, &arr(rp_id_hash, "rpIdHash")?, time as u64, time_end as u64).map_err(|e| JsError::new(&e))
+    api::verify(&self.keys, &p, &arr(cdh, "cdh")?, &key2, time as u64, time_end as u64).map_err(|e| JsError::new(&e))
   }
 }

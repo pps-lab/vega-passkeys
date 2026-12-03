@@ -41,7 +41,7 @@
 \draw[msg] (\xT,-1.85) -- node[lbl,above]{$\mathsf{att}=(\mathsf{ad},\sigma,\mathsf{x5c})$} (\xC,-1.85);
 \node[comp,anchor=north] at (\xC,-2.00)
   {$\pi\!\gets\!\mathsf{Prove}\big(\mathsf{att};\,H(\mathsf{cdj}),\mathsf{pk}_{\mathsf{CA3}},$\\[-1pt]
-   \hspace{3.3em}$H(\mathsf{rpId}),[T_s,T_e]\big)$};
+   \hspace{3.3em}$[T_s,T_e]\big)$};
 \draw[msg] (\xC,-3.05) -- node[lbl,above]{$\pi,\ \mathsf{cdj},\ \mathsf{x5c}[2..]$} (\xS,-3.05);
 \node[comp,anchor=north] at (\xS,-3.17)
   {check $\mathsf{cdj}$ ($\mathsf{chal}$, origin)\\[-1pt]
@@ -54,7 +54,7 @@
   {$\pi$: $\sigma$ verifies under the leaf key; leaf $\leftarrow$ device key $\leftarrow\mathsf{pk}_{\mathsf{CA3}}$;\\
    fields reached by DER walks from byte 0; challenge $=H(\mathsf{cdj})$;\\
    TEE/StrongBox, generated, user auth, locked + verified boot;\\
-   attesting app = Play Services; $\mathsf{rpIdHash}=H(\mathsf{rpId})$, UP, UV;\\
+   attesting app = Play Services; UP, UV;\\
    device cert valid within $[T_s,T_e]$.\\[2pt]
    Stays on the phone: leaf, device cert ($\mathsf{x5c}[0..1]$), $\mathsf{ad}$, $\sigma$.};
 
