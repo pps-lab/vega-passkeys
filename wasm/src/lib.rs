@@ -5,7 +5,7 @@
 //! The circuit shape depends on the Merkle depth, so each side holds the key for one depth
 //! at a time (a prover key is ~70 MB in memory) and re-derives it when the depth changes.
 
-use pop_vega::api::{self, PopInputs, ProverKey, VerifierKey};
+use pop_vega::api::{self, EntryInputs, LimitInputs, PopInputs, ProverKey, VerifierKey};
 use pop_vega::circuit::TREE_DEPTH;
 use pop_vega::poseidon;
 use std::cell::RefCell;
@@ -17,6 +17,11 @@ thread_local! {
   // Split proof (benchmarks): the signature key is depth-independent.
   static SIG_PK: RefCell<Option<ProverKey>> = const { RefCell::new(None) };
   static ACC_PK: RefCell<Option<(usize, ProverKey)>> = const { RefCell::new(None) };
+  // The limit circuit (limit.rs): derived only where it is used.
+  static LIMIT_PK: RefCell<Option<(usize, ProverKey)>> = const { RefCell::new(None) };
+  static LIMIT_VK: RefCell<Option<(usize, VerifierKey)>> = const { RefCell::new(None) };
+  static ENTRY_PK: RefCell<Option<(usize, ProverKey)>> = const { RefCell::new(None) };
+  static ENTRY_VK: RefCell<Option<(usize, VerifierKey)>> = const { RefCell::new(None) };
 }
 
 fn err(e: impl std::fmt::Display) -> JsError {
@@ -141,6 +146,214 @@ pub fn prove_accumulator(inputs: JsValue, blind: &str) -> Result<JsValue, JsErro
   init_accumulator_prover(acc.path.len())?;
   let out = ACC_PK.with(|pk| api::prove_accumulator(&pk.borrow().as_ref().expect("initialized").1, acc)).map_err(err)?;
   serde_wasm_bindgen::to_value(&ProveResult { proof: out.proof, public_values: out.public_values }).map_err(err)
+}
+
+/// Derives the limit circuit's prover key for a Merkle depth (default 20). Idempotent per depth.
+#[wasm_bindgen(js_name = initLimitProver)]
+pub fn init_limit_prover(depth: Option<usize>) -> Result<(), JsError> {
+  let depth = depth.unwrap_or(TREE_DEPTH);
+  if LIMIT_PK.with(|pk| matches!(&*pk.borrow(), Some((d, _)) if *d == depth)) {
+    return Ok(());
+  }
+  LIMIT_PK.with(|cell| *cell.borrow_mut() = None);
+  let (pk, _vk) = api::setup_limit(depth).map_err(err)?;
+  LIMIT_PK.with(|cell| *cell.borrow_mut() = Some((depth, pk)));
+  Ok(())
+}
+
+/// Derives the limit circuit's verifier key for a Merkle depth (default 20). Idempotent per depth.
+#[wasm_bindgen(js_name = initLimitVerifier)]
+pub fn init_limit_verifier(depth: Option<usize>) -> Result<(), JsError> {
+  let depth = depth.unwrap_or(TREE_DEPTH);
+  if LIMIT_VK.with(|vk| matches!(&*vk.borrow(), Some((d, _)) if *d == depth)) {
+    return Ok(());
+  }
+  LIMIT_VK.with(|cell| *cell.borrow_mut() = None);
+  let (_pk, vk) = api::setup_limit(depth).map_err(err)?;
+  LIMIT_VK.with(|cell| *cell.borrow_mut() = Some((depth, vk)));
+  Ok(())
+}
+
+/// Proves a limited assertion (see `LimitInputs` for the shape). Returns
+/// `{ proof, publicValues: [hi, lo, limit_root, epoch, limit, token] }`.
+#[wasm_bindgen(js_name = proveLimit)]
+pub fn prove_limit(inputs: JsValue) -> Result<JsValue, JsError> {
+  let inputs: LimitInputs = serde_wasm_bindgen::from_value(inputs).map_err(err)?;
+  let witness = inputs.witness().map_err(err)?;
+  init_limit_prover(Some(witness.pop.path.len()))?;
+  let out = LIMIT_PK.with(|pk| api::prove_limit(&pk.borrow().as_ref().expect("initialized").1, witness)).map_err(err)?;
+  serde_wasm_bindgen::to_value(&ProveResult { proof: out.proof, public_values: out.public_values }).map_err(err)
+}
+
+/// Verifies a limited proof for a Merkle depth (default 20); returns its public values, or throws.
+#[wasm_bindgen(js_name = verifyLimit)]
+pub fn verify_limit(proof: &[u8], depth: Option<usize>) -> Result<Vec<String>, JsError> {
+  init_limit_verifier(depth)?;
+  LIMIT_VK.with(|vk| api::verify(&vk.borrow().as_ref().expect("initialized").1, proof)).map_err(err)
+}
+
+/// All public values a limited proof must carry, except the token, which follows them.
+#[wasm_bindgen(js_name = expectedLimitPublicValues)]
+pub fn expected_limit_public_values(challenge: &str, root: &str, epoch: &str, limit: u32) -> Result<Vec<String>, JsError> {
+  let challenge: [u8; 32] = api::b64url(challenge)
+    .map_err(err)?
+    .try_into()
+    .map_err(|_| err("challenge must be 32 bytes"))?;
+  let root = api::scalar_from_hex(root).map_err(err)?;
+  let epoch = api::scalar_from_hex(epoch).map_err(err)?;
+  api::expected_limit_public_values(&challenge, &root, &epoch, limit).map_err(err)
+}
+
+/// Derives the entry circuit's prover key for a Merkle depth (default 20). Idempotent per depth. The iOS app
+/// proves natively (ffi); this is for tests and benchmarks.
+#[wasm_bindgen(js_name = initEntryProver)]
+pub fn init_entry_prover(depth: Option<usize>) -> Result<(), JsError> {
+  let depth = depth.unwrap_or(TREE_DEPTH);
+  if ENTRY_PK.with(|pk| matches!(&*pk.borrow(), Some((d, _)) if *d == depth)) {
+    return Ok(());
+  }
+  ENTRY_PK.with(|cell| *cell.borrow_mut() = None);
+  let (pk, _vk) = api::setup_entry(depth).map_err(err)?;
+  ENTRY_PK.with(|cell| *cell.borrow_mut() = Some((depth, pk)));
+  Ok(())
+}
+
+/// Proves an entry (see `EntryInputs`). Returns `{ proof, publicValues }`.
+#[wasm_bindgen(js_name = proveEntry)]
+pub fn prove_entry(inputs: JsValue) -> Result<JsValue, JsError> {
+  let inputs: EntryInputs = serde_wasm_bindgen::from_value(inputs).map_err(err)?;
+  let witness = inputs.witness().map_err(err)?;
+  init_entry_prover(Some(witness.pop.path.len()))?;
+  let out = ENTRY_PK.with(|pk| api::prove_entry(&pk.borrow().as_ref().expect("initialized").1, witness)).map_err(err)?;
+  serde_wasm_bindgen::to_value(&ProveResult { proof: out.proof, public_values: out.public_values }).map_err(err)
+}
+
+/// Derives the entry circuit's verifier key (pop_vega::entry) for a Merkle depth (default 20). Idempotent per depth.
+#[wasm_bindgen(js_name = initEntryVerifier)]
+pub fn init_entry_verifier(depth: Option<usize>) -> Result<(), JsError> {
+  let depth = depth.unwrap_or(TREE_DEPTH);
+  if ENTRY_VK.with(|vk| matches!(&*vk.borrow(), Some((d, _)) if *d == depth)) {
+    return Ok(());
+  }
+  ENTRY_VK.with(|cell| *cell.borrow_mut() = None);
+  let (_pk, vk) = api::setup_entry(depth).map_err(err)?;
+  ENTRY_VK.with(|cell| *cell.borrow_mut() = Some((depth, vk)));
+  Ok(())
+}
+
+// --- Pre-derived verifier keys ---
+// Setup is deterministic, so a server can derive each verifier key ahead of time (export*), ship the
+// bytes and load them at startup (load*) instead of deriving them there. The caller vouches that the
+// bytes are this circuit's key at this depth: a wrong key rejects every proof.
+
+type VkCell = RefCell<Option<(usize, VerifierKey)>>;
+
+fn export_vk(cell: &'static std::thread::LocalKey<VkCell>) -> Result<Vec<u8>, JsError> {
+  cell.with(|vk| api::serialize(&vk.borrow().as_ref().expect("initialized").1)).map_err(err)
+}
+
+fn load_vk(cell: &'static std::thread::LocalKey<VkCell>, bytes: &[u8], depth: Option<usize>) -> Result<(), JsError> {
+  let depth = depth.unwrap_or(TREE_DEPTH);
+  cell.with(|c| *c.borrow_mut() = None);
+  let vk: VerifierKey = api::deserialize(bytes).map_err(err)?;
+  cell.with(|c| *c.borrow_mut() = Some((depth, vk)));
+  Ok(())
+}
+
+/// The verifier key for a Merkle depth (default 20), bincode-serialized.
+#[wasm_bindgen(js_name = exportVerifierKey)]
+pub fn export_verifier_key(depth: Option<usize>) -> Result<Vec<u8>, JsError> {
+  init_verifier(depth)?;
+  export_vk(&VK)
+}
+
+/// Loads `exportVerifierKey`'s bytes as the verifier key for a Merkle depth (default 20).
+#[wasm_bindgen(js_name = loadVerifierKey)]
+pub fn load_verifier_key(bytes: &[u8], depth: Option<usize>) -> Result<(), JsError> {
+  load_vk(&VK, bytes, depth)
+}
+
+/// The limit circuit's verifier key; see `exportVerifierKey`.
+#[wasm_bindgen(js_name = exportLimitVerifierKey)]
+pub fn export_limit_verifier_key(depth: Option<usize>) -> Result<Vec<u8>, JsError> {
+  init_limit_verifier(depth)?;
+  export_vk(&LIMIT_VK)
+}
+
+/// Loads the limit circuit's verifier key; see `loadVerifierKey`.
+#[wasm_bindgen(js_name = loadLimitVerifierKey)]
+pub fn load_limit_verifier_key(bytes: &[u8], depth: Option<usize>) -> Result<(), JsError> {
+  load_vk(&LIMIT_VK, bytes, depth)
+}
+
+/// The entry circuit's verifier key; see `exportVerifierKey`.
+#[wasm_bindgen(js_name = exportEntryVerifierKey)]
+pub fn export_entry_verifier_key(depth: Option<usize>) -> Result<Vec<u8>, JsError> {
+  init_entry_verifier(depth)?;
+  export_vk(&ENTRY_VK)
+}
+
+/// Loads the entry circuit's verifier key; see `loadVerifierKey`.
+#[wasm_bindgen(js_name = loadEntryVerifierKey)]
+pub fn load_entry_verifier_key(bytes: &[u8], depth: Option<usize>) -> Result<(), JsError> {
+  load_vk(&ENTRY_VK, bytes, depth)
+}
+
+/// Verifies an entry proof for a Merkle depth (default 20); returns its public values, or throws.
+#[wasm_bindgen(js_name = verifyEntry)]
+pub fn verify_entry(proof: &[u8], depth: Option<usize>) -> Result<Vec<String>, JsError> {
+  init_entry_verifier(depth)?;
+  ENTRY_VK.with(|vk| api::verify(&vk.borrow().as_ref().expect("initialized").1, proof)).map_err(err)
+}
+
+/// All public values an entry proof must carry, except N's two halves, which follow them. `event_tag` is
+/// E, 32 bytes base64url.
+#[wasm_bindgen(js_name = expectedEntryPublicValues)]
+pub fn expected_entry_public_values(challenge: &str, root: &str, event_tag: &str) -> Result<Vec<String>, JsError> {
+  let bytes32 = |s: &str, what: &str| -> Result<[u8; 32], JsError> {
+    api::b64url(s).map_err(err)?.try_into().map_err(|_| err(format!("{what} must be 32 bytes")))
+  };
+  let root = api::scalar_from_hex(root).map_err(err)?;
+  Ok(api::expected_entry_public_values(&bytes32(challenge, "challenge")?, &root, &bytes32(event_tag, "event tag")?))
+}
+
+/// N, hex, from an entry proof's public values.
+#[wasm_bindgen(js_name = entryNullifier)]
+pub fn entry_nullifier(public_values: Vec<String>) -> Result<String, JsError> {
+  api::entry_nullifier(&public_values).map(|n| n.iter().map(|b| format!("{b:02x}")).collect()).map_err(err)
+}
+
+/// The field element (hex) that stands for an epoch label.
+#[wasm_bindgen(js_name = epochFromLabel)]
+pub fn epoch_from_label(label: &str) -> String {
+  api::scalar_to_hex(&api::epoch_from_label(label))
+}
+
+/// A device's limit secret (hex) from 32 random bytes.
+#[wasm_bindgen(js_name = secretFromRandom)]
+pub fn secret_from_random(bytes: &[u8]) -> Result<String, JsError> {
+  Ok(api::scalar_to_hex(&api::secret_from_random(bytes).map_err(err)?))
+}
+
+/// What a device enrolls: the commitment to its secret (hex).
+#[wasm_bindgen(js_name = secretCommitment)]
+pub fn secret_commitment(secret: &str) -> Result<String, JsError> {
+  Ok(api::scalar_to_hex(&poseidon::secret_commitment(api::scalar_from_hex(secret).map_err(err)?)))
+}
+
+/// The token (hex) of use `counter` in the epoch a label names: what a proof of it publishes.
+#[wasm_bindgen(js_name = limitToken)]
+pub fn limit_token(secret: &str, label: &str, counter: u32) -> Result<String, JsError> {
+  let secret = api::scalar_from_hex(secret).map_err(err)?;
+  Ok(api::scalar_to_hex(&poseidon::limit_token(secret, api::epoch_from_label(label), counter)))
+}
+
+/// A limit tree leaf over a key's commitment and its secret's commitment (hex).
+#[wasm_bindgen(js_name = limitLeaf)]
+pub fn limit_leaf(key_commitment: &str, secret_commitment: &str) -> Result<String, JsError> {
+  let key = api::scalar_from_hex(key_commitment).map_err(err)?;
+  let secret = api::scalar_from_hex(secret_commitment).map_err(err)?;
+  Ok(api::scalar_to_hex(&poseidon::limit_leaf(key, secret)))
 }
 
 /// Public values a valid proof for this challenge (base64url) and root (hex) carries.

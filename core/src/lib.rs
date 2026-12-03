@@ -6,7 +6,9 @@
 
 pub mod api;
 pub mod circuit;
+pub mod entry;
 pub mod gadgets;
+pub mod limit;
 pub mod poseidon;
 #[rustfmt::skip]
 mod poseidon_constants;

@@ -5,7 +5,9 @@ use crate::circuit::{
   self as circuit, AccCircuit, PopCircuit, PopWitness, SigCircuit, CDJ_PREFIX, CHALLENGE_OFFSET, FLAGS_BYTE, MAX_AUTH_DATA,
   MAX_CDJ, MIN_AUTH_DATA, MIN_CDJ, TREE_DEPTH,
 };
+use crate::entry::{EntryCircuit, EntryWitness, ENTRY_CDJ_PREFIX};
 use crate::gadgets::CHALLENGE_B64_LEN;
+use crate::limit::{LimitCircuit, LimitWitness, MAX_LIMIT};
 use crate::poseidon::{scalar_from_be_bytes, scalar_to_be_bytes};
 use crate::vendor::p256_ecc::p256_order;
 use crate::{Engine_, Scalar};
@@ -51,6 +53,85 @@ pub struct PopInputs {
   pub challenge: String,
   pub path_elements: Vec<String>,
   pub path_indices: Vec<u8>,
+}
+
+/// What a limited proof takes on top of an assertion (see `limit.rs`). The Merkle path in `pop` is
+/// the one in the limit tree.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LimitInputs {
+  #[serde(flatten)]
+  pub pop: PopInputs,
+  /// The device's secret, a field element as hex.
+  pub secret: String,
+  /// The epoch the verifier named, a field element as hex (see `epoch_from_label`).
+  pub epoch: String,
+  /// Which of the epoch's uses this is, from 0.
+  pub counter: u32,
+  /// How many uses the verifier allows per epoch.
+  pub limit: u32,
+}
+
+impl LimitInputs {
+  pub fn witness(&self) -> Result<LimitWitness, PopError> {
+    check_limit(self.limit)?;
+    if self.counter >= self.limit {
+      return Err(input_err("counter is not below the limit"));
+    }
+    Ok(LimitWitness {
+      pop: self.pop.witness()?,
+      secret: scalar_from_hex(&self.secret)?,
+      epoch: scalar_from_hex(&self.epoch)?,
+      counter: self.counter,
+      limit: self.limit,
+    })
+  }
+}
+
+/// What an entry proof takes: the entry signature (`{"type":"verena.enter",…}`) with the key's path in
+/// the credential tree, and the event's tag E (`entry::event_tag`), 32 bytes base64url, as the server gives it.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryInputs {
+  #[serde(flatten)]
+  pub pop: PopInputs,
+  pub event_tag: String,
+}
+
+impl EntryInputs {
+  pub fn witness(&self) -> Result<EntryWitness, PopError> {
+    let event_tag: [u8; 32] = b64url(&self.event_tag)?.try_into().map_err(|_| input_err("event tag must be 32 bytes"))?;
+    Ok(EntryWitness { pop: self.pop.witness_with_prefix(ENTRY_CDJ_PREFIX)?, event_tag })
+  }
+}
+
+fn check_limit(limit: u32) -> Result<(), PopError> {
+  if limit == 0 || limit > MAX_LIMIT {
+    return Err(input_err(format!("limit must be 1..={MAX_LIMIT}")));
+  }
+  Ok(())
+}
+
+/// The field element that stands for an epoch: `SHA-256("verena/epoch/v1" ‖ 0x00 ‖ label)`, its
+/// first 31 bytes. The label is whatever the verifier scopes uses by (an event's id; a site and a
+/// time window), so the device can derive it itself instead of taking a number on trust.
+pub fn epoch_from_label(label: &str) -> Scalar {
+  let mut data = b"verena/epoch/v1\0".to_vec();
+  data.extend_from_slice(label.as_bytes());
+  let mut be = [0u8; 32];
+  be[1..].copy_from_slice(&sha256(&data)[..31]);
+  scalar_from_be_bytes(&be).expect("31 bytes are below the modulus")
+}
+
+/// A device's limit secret from 32 random bytes: the first 31, so that it is always below the
+/// modulus. 248 bits.
+pub fn secret_from_random(bytes: &[u8]) -> Result<Scalar, PopError> {
+  if bytes.len() != 32 {
+    return Err(input_err("secret needs 32 random bytes"));
+  }
+  let mut be = [0u8; 32];
+  be[1..].copy_from_slice(&bytes[..31]);
+  Ok(scalar_from_be_bytes(&be).expect("31 bytes are below the modulus"))
 }
 
 pub fn b64url(s: &str) -> Result<Vec<u8>, PopError> {
@@ -111,6 +192,11 @@ fn sha256(data: &[u8]) -> [u8; 32] {
 
 impl PopInputs {
   pub fn witness(&self) -> Result<PopWitness, PopError> {
+    self.witness_with_prefix(CDJ_PREFIX)
+  }
+
+  /// `witness` for a clientDataJSON that starts with `prefix` (`entry::ENTRY_CDJ_PREFIX`).
+  pub fn witness_with_prefix(&self, prefix: &[u8]) -> Result<PopWitness, PopError> {
     let auth_data = b64url(&self.authenticator_data)?;
     let cdj = b64url(&self.client_data_json)?;
     let challenge: [u8; 32] = b64url(&self.challenge)?.try_into().map_err(|_| input_err("challenge must be 32 bytes"))?;
@@ -128,8 +214,11 @@ impl PopInputs {
       return Err(input_err(format!("clientDataJSON longer than {MAX_CDJ} bytes")));
     }
     // The circuit checks these same byte positions; fail early with a readable reason.
-    if cdj.len() < MIN_CDJ || !cdj.starts_with(CDJ_PREFIX) {
-      return Err(input_err("clientDataJSON does not start with the webauthn.get challenge prefix"));
+    if cdj.len() < MIN_CDJ || !cdj.starts_with(prefix) {
+      return Err(input_err(format!(
+        "clientDataJSON does not start with the {} challenge prefix",
+        String::from_utf8_lossy(&prefix[9..prefix.len() - 15])
+      )));
     }
     let challenge_b64 = URL_SAFE_NO_PAD.encode(challenge);
     debug_assert_eq!(challenge_b64.len(), CHALLENGE_B64_LEN);
@@ -205,6 +294,22 @@ pub fn setup_accumulator(depth: usize) -> Result<(ProverKey, VerifierKey), PopEr
   setup_circuit(AccCircuit::dummy(depth))
 }
 
+/// Setup for the limit circuit at a Merkle depth: keys of its own, unrelated to `setup`'s.
+pub fn setup_limit(depth: usize) -> Result<(ProverKey, VerifierKey), PopError> {
+  if depth == 0 {
+    return Err(input_err("Merkle depth must be positive"));
+  }
+  setup_circuit(LimitCircuit { w: LimitWitness::dummy(depth) })
+}
+
+/// Setup for the entry circuit at a Merkle depth: keys of its own, unrelated to `setup`'s.
+pub fn setup_entry(depth: usize) -> Result<(ProverKey, VerifierKey), PopError> {
+  if depth == 0 {
+    return Err(input_err("Merkle depth must be positive"));
+  }
+  setup_circuit(EntryCircuit { w: EntryWitness::dummy(depth) })
+}
+
 fn setup_circuit<C: VegaCircuit<Engine_>>(c: C) -> Result<(ProverKey, VerifierKey), PopError> {
   Snark::setup(c).map_err(|e| PopError::Vega(format!("{e:?}")))
 }
@@ -236,6 +341,16 @@ pub fn prove_accumulator(pk: &ProverKey, c: AccCircuit) -> Result<ProofOutput, P
   prove_circuit(pk, c)
 }
 
+/// Proves a limited assertion; public values `[challenge_hi, challenge_lo, limit_root, epoch, limit, token]`.
+pub fn prove_limit(pk: &ProverKey, w: LimitWitness) -> Result<ProofOutput, PopError> {
+  prove_circuit(pk, LimitCircuit { w })
+}
+
+/// Proves an entry; public values `[challenge_hi, challenge_lo, merkle_root, event_hi, event_lo, n_hi, n_lo]`.
+pub fn prove_entry(pk: &ProverKey, w: EntryWitness) -> Result<ProofOutput, PopError> {
+  prove_circuit(pk, EntryCircuit { w })
+}
+
 fn prove_circuit<C: VegaCircuit<Engine_>>(pk: &ProverKey, circuit: C) -> Result<ProofOutput, PopError> {
   let public_values = circuit
     .public_values()
@@ -260,6 +375,40 @@ pub fn verify(vk: &VerifierKey, proof: &[u8]) -> Result<Vec<String>, PopError> {
 pub fn expected_public_values(challenge: &[u8; 32], root: &Scalar) -> Vec<String> {
   let [hi, lo] = PopWitness::challenge_halves(challenge);
   vec![scalar_to_hex(&hi), scalar_to_hex(&lo), scalar_to_hex(root)]
+}
+
+/// Public values a verifier should expect of a limited proof, all but the token, which comes last
+/// and is the one thing the prover contributes.
+pub fn expected_limit_public_values(challenge: &[u8; 32], root: &Scalar, epoch: &Scalar, limit: u32) -> Result<Vec<String>, PopError> {
+  check_limit(limit)?;
+  let mut v = expected_public_values(challenge, root);
+  v.push(scalar_to_hex(epoch));
+  v.push(scalar_to_hex(&Scalar::from(limit as u64)));
+  Ok(v)
+}
+
+/// Public values a verifier should expect of an entry proof, all but N, which comes last as two halves
+/// and is what the prover contributes.
+pub fn expected_entry_public_values(challenge: &[u8; 32], root: &Scalar, event_tag: &[u8; 32]) -> Vec<String> {
+  let mut v = expected_public_values(challenge, root);
+  v.extend(crate::entry::halves(event_tag).iter().map(scalar_to_hex));
+  v
+}
+
+/// N from an entry proof's last two public values.
+pub fn entry_nullifier(public_values: &[String]) -> Result<[u8; 32], PopError> {
+  if public_values.len() != 7 {
+    return Err(input_err("an entry proof has 7 public values"));
+  }
+  let mut n = [0u8; 32];
+  for (half, v) in public_values[5..].iter().enumerate() {
+    let be = scalar_to_be_bytes(&scalar_from_hex(v)?);
+    if be[..16].iter().any(|&b| b != 0) {
+      return Err(input_err("a half of N is wider than 128 bits"));
+    }
+    n[half * 16..half * 16 + 16].copy_from_slice(&be[16..]);
+  }
+  Ok(n)
 }
 
 pub fn serialize<T: Serialize>(v: &T) -> Result<Vec<u8>, PopError> {

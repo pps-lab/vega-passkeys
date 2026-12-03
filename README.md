@@ -28,11 +28,13 @@ Everything below is private except the challenge and the root.
 4. `commitment(qx, qy)` is a leaf of a Merkle tree with the public root. The depth is the path
    length and is fixed at setup; the deployment uses 20.
 
-It comes in two forms (`core/src/circuit.rs`):
+It comes in these forms (`core/src/circuit.rs`, `core/src/limit.rs`, `core/src/entry.rs`):
 
 | | Circuit | Public values | Constraints (depth 20) |
 |---|---|---|---|
 | Combined | `PopCircuit`: 1–4 | `[challenge_hi, challenge_lo, merkle_root]` | 280,811 |
+| Limited (`limit.rs`) | `LimitCircuit`: 1–3, a leaf over the key and a secret, and a per-epoch token with a bounded counter | `[challenge_hi, challenge_lo, limit_root, epoch, limit, token]` | 282,005 |
+| Entry (`entry.rs`) | `EntryCircuit`: 1–4 with the `verena.enter` prefix, and the device's entry hash under the public event tag | `[challenge_hi, challenge_lo, merkle_root, event_hi, event_lo, n_hi, n_lo]` | 333,283 |
 | Split, signature | `SigCircuit`: 1–3 and the link | `[challenge_hi, challenge_lo, link]` | 275,260 |
 | Split, accumulator | `AccCircuit`: 4 for the leaf inside the link | `[link, merkle_root]` | 6,131 |
 
@@ -62,6 +64,8 @@ Differences from the Noir circuits:
 | Path | What |
 |---|---|
 | `core/src/circuit.rs` | `PopCircuit`, `SigCircuit`, `AccCircuit` (bellpepper R1CS) |
+| `core/src/limit.rs` | `LimitCircuit`: at most `limit` uses per epoch, with keys of its own |
+| `core/src/entry.rs` | `EntryCircuit`: an event entry's signature, with the device's entry hash as a public output |
 | `core/src/gadgets.rs` | base64url, one-hot selection, digest→BigNat |
 | `core/src/poseidon.rs` | native and in-circuit Poseidon |
 | `core/src/vendor/` | ECDSA-P256, P-256 point ops, BigNat and variable-length SHA-256 from [sirosfoundation/zk-cred-vega](https://github.com/sirosfoundation/zk-cred-vega) (BSD-2). That code is unaudited. |
@@ -77,7 +81,7 @@ Differences from the Noir circuits:
 ```sh
 ./scripts/fetch-vega-prover.sh                     # pinned vega-prover + patches into third_party/
 cd core && cargo test --release                    # circuit tests (both forms, several depths), prove/verify roundtrips
-cargo run --release --example vk_digest            # combined-circuit fingerprint at depth 20 (see below)
+cargo run --release --example vk_digest            # the circuits' fingerprints at depth 20 (see below)
 cargo run --release --example bench_split -- 10 > native.json   # native setup/prove/verify per depth
 ```
 
@@ -94,9 +98,11 @@ Setup is transparent and deterministic. Prover and verifier each derive their ke
 at startup, so no key files are shipped. The serialized combined keys would be about 69 MB each,
 or 3.9 MB gzipped for the prover key.
 
-**Changing the deployed circuit.** Any change to `PopCircuit`'s constraints changes verena.se's
-keys, and the server, widget and iOS app must then update together. `vk_digest` at depth 20 must
-print `[85, 242, 198, 120, 90, 190, 145, 207, …]` unless that is intended.
+**Changing the deployed circuit.** Any change to the constraints of `PopCircuit`, `LimitCircuit` or
+the entry circuit changes verena.se's keys, and the server, widget and iOS app must then update
+together. `core/tests/vk_digest.rs` pins their verifier-key digests at depth 20, so such a change fails
+`cargo test --release`. If it is intended, update the digests there in the same commit
+(`cargo run --release --example vk_digest` prints them).
 
 ## Results (Apple M5 Pro)
 
