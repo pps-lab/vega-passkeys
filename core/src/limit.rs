@@ -88,21 +88,33 @@ fn alloc_limit_bits<CS: ConstraintSystem<Scalar>>(mut cs: CS, value: u64) -> Res
   Ok(lc)
 }
 
+/// Parts 1–4: the challenge, the signed message and the ECDSA signature of `PopCircuit`, then the leaf
+/// `H_leaf(commitment(key), H_secret(secret))` in the limit tree, whose root becomes the next public input.
+/// Returns the secret's wire. Shared with `EnrolledCircuit` (enrolled.rs); the order of its constraints is
+/// part of `LimitCircuit`'s keys, so it stays as it is.
+pub(crate) fn synthesize_enrolled<CS: ConstraintSystem<Scalar>>(
+  cs: &mut CS,
+  pop: &PopWitness,
+  secret: Scalar,
+) -> Result<AllocatedNum<Scalar>, SynthesisError> {
+  let (qx, qy) = synthesize_signature(cs, pop)?;
+  let secret = AllocatedNum::alloc(cs.namespace(|| "secret"), || Ok(secret))?;
+  let zero = AllocatedNum::alloc(cs.namespace(|| "zero"), || Ok(Scalar::ZERO))?;
+  cs.enforce(|| "zero == 0", |lc| lc + zero.get_variable(), |lc| lc + CS::one(), |lc| lc);
+  let key = hash2_gadget(cs.namespace(|| "commitment"), TAG_COMMITMENT, &qx, &qy)?;
+  let secret_commitment = hash2_gadget(cs.namespace(|| "secret commitment"), TAG_SECRET, &secret, &zero)?;
+  let leaf = hash2_gadget(cs.namespace(|| "limit leaf"), TAG_LIMIT_LEAF, &key, &secret_commitment)?;
+  let root = synthesize_membership(cs, leaf, &pop.path, &pop.indices)?;
+  root.inputize(cs.namespace(|| "limit root"))?;
+  Ok(secret)
+}
+
 impl LimitCircuit {
   /// All constraints. Public inputs are allocated in the order of `public_values`.
   pub fn synthesize_all<CS: ConstraintSystem<Scalar>>(&self, cs: &mut CS) -> Result<(), SynthesisError> {
     let w = &self.w;
-    let (qx, qy) = synthesize_signature(cs, &w.pop)?;
-
-    // 4. The leaf commits to the key and the secret, and is in the limit tree.
-    let secret = AllocatedNum::alloc(cs.namespace(|| "secret"), || Ok(w.secret))?;
-    let zero = AllocatedNum::alloc(cs.namespace(|| "zero"), || Ok(Scalar::ZERO))?;
-    cs.enforce(|| "zero == 0", |lc| lc + zero.get_variable(), |lc| lc + CS::one(), |lc| lc);
-    let key = hash2_gadget(cs.namespace(|| "commitment"), TAG_COMMITMENT, &qx, &qy)?;
-    let secret_commitment = hash2_gadget(cs.namespace(|| "secret commitment"), TAG_SECRET, &secret, &zero)?;
-    let leaf = hash2_gadget(cs.namespace(|| "limit leaf"), TAG_LIMIT_LEAF, &key, &secret_commitment)?;
-    let root = synthesize_membership(cs, leaf, &w.pop.path, &w.pop.indices)?;
-    root.inputize(cs.namespace(|| "limit root"))?;
+    // 1–4. The signature, and the leaf of the key and the secret in the limit tree.
+    let secret = synthesize_enrolled(cs, &w.pop, w.secret)?;
 
     let epoch = AllocatedNum::alloc(cs.namespace(|| "epoch"), || Ok(w.epoch))?;
     epoch.inputize(cs.namespace(|| "epoch input"))?;

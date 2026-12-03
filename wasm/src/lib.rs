@@ -5,7 +5,7 @@
 //! The circuit shape depends on the Merkle depth, so each side holds the key for one depth
 //! at a time (a prover key is ~70 MB in memory) and re-derives it when the depth changes.
 
-use pop_vega::api::{self, EntryInputs, LimitInputs, PopInputs, ProverKey, VerifierKey};
+use pop_vega::api::{self, EnrolledInputs, EntryInputs, LimitInputs, PopInputs, ProverKey, VerifierKey};
 use pop_vega::circuit::TREE_DEPTH;
 use pop_vega::poseidon;
 use std::cell::RefCell;
@@ -20,6 +20,9 @@ thread_local! {
   // The limit circuit (limit.rs): derived only where it is used.
   static LIMIT_PK: RefCell<Option<(usize, ProverKey)>> = const { RefCell::new(None) };
   static LIMIT_VK: RefCell<Option<(usize, VerifierKey)>> = const { RefCell::new(None) };
+  // The plain check over the limit tree (enrolled.rs).
+  static ENROLLED_PK: RefCell<Option<(usize, ProverKey)>> = const { RefCell::new(None) };
+  static ENROLLED_VK: RefCell<Option<(usize, VerifierKey)>> = const { RefCell::new(None) };
   static ENTRY_PK: RefCell<Option<(usize, ProverKey)>> = const { RefCell::new(None) };
   static ENTRY_VK: RefCell<Option<(usize, VerifierKey)>> = const { RefCell::new(None) };
 }
@@ -204,6 +207,53 @@ pub fn expected_limit_public_values(challenge: &str, root: &str, epoch: &str, li
   api::expected_limit_public_values(&challenge, &root, &epoch, limit).map_err(err)
 }
 
+/// Derives the plain check's prover key over the limit tree (enrolled.rs) for a Merkle depth (default 20).
+/// Idempotent per depth.
+#[wasm_bindgen(js_name = initEnrolledProver)]
+pub fn init_enrolled_prover(depth: Option<usize>) -> Result<(), JsError> {
+  let depth = depth.unwrap_or(TREE_DEPTH);
+  if ENROLLED_PK.with(|pk| matches!(&*pk.borrow(), Some((d, _)) if *d == depth)) {
+    return Ok(());
+  }
+  ENROLLED_PK.with(|cell| *cell.borrow_mut() = None);
+  let (pk, _vk) = api::setup_enrolled(depth).map_err(err)?;
+  ENROLLED_PK.with(|cell| *cell.borrow_mut() = Some((depth, pk)));
+  Ok(())
+}
+
+/// Derives the plain check's verifier key over the limit tree for a Merkle depth (default 20). Idempotent per depth.
+#[wasm_bindgen(js_name = initEnrolledVerifier)]
+pub fn init_enrolled_verifier(depth: Option<usize>) -> Result<(), JsError> {
+  let depth = depth.unwrap_or(TREE_DEPTH);
+  if ENROLLED_VK.with(|vk| matches!(&*vk.borrow(), Some((d, _)) if *d == depth)) {
+    return Ok(());
+  }
+  ENROLLED_VK.with(|cell| *cell.borrow_mut() = None);
+  let (_pk, vk) = api::setup_enrolled(depth).map_err(err)?;
+  ENROLLED_VK.with(|cell| *cell.borrow_mut() = Some((depth, vk)));
+  Ok(())
+}
+
+/// Proves the plain check over the limit tree (see `EnrolledInputs`: an assertion with the path in the limit
+/// tree, and `secret`). Returns `{ proof, publicValues: [hi, lo, limit_root] }`; a verifier expects them as
+/// `expectedPublicValues` gives them for the limit tree's root.
+#[wasm_bindgen(js_name = proveEnrolled)]
+pub fn prove_enrolled(inputs: JsValue) -> Result<JsValue, JsError> {
+  let inputs: EnrolledInputs = serde_wasm_bindgen::from_value(inputs).map_err(err)?;
+  let witness = inputs.witness().map_err(err)?;
+  init_enrolled_prover(Some(witness.pop.path.len()))?;
+  let out = ENROLLED_PK.with(|pk| api::prove_enrolled(&pk.borrow().as_ref().expect("initialized").1, witness)).map_err(err)?;
+  serde_wasm_bindgen::to_value(&ProveResult { proof: out.proof, public_values: out.public_values }).map_err(err)
+}
+
+/// Verifies a proof of the plain check over the limit tree for a Merkle depth (default 20); returns its public
+/// values, or throws.
+#[wasm_bindgen(js_name = verifyEnrolled)]
+pub fn verify_enrolled(proof: &[u8], depth: Option<usize>) -> Result<Vec<String>, JsError> {
+  init_enrolled_verifier(depth)?;
+  ENROLLED_VK.with(|vk| api::verify(&vk.borrow().as_ref().expect("initialized").1, proof)).map_err(err)
+}
+
 /// Derives the entry circuit's prover key for a Merkle depth (default 20). Idempotent per depth. The iOS app
 /// proves natively (ffi); this is for tests and benchmarks.
 #[wasm_bindgen(js_name = initEntryProver)]
@@ -284,6 +334,19 @@ pub fn export_limit_verifier_key(depth: Option<usize>) -> Result<Vec<u8>, JsErro
 #[wasm_bindgen(js_name = loadLimitVerifierKey)]
 pub fn load_limit_verifier_key(bytes: &[u8], depth: Option<usize>) -> Result<(), JsError> {
   load_vk(&LIMIT_VK, bytes, depth)
+}
+
+/// The plain check's verifier key over the limit tree; see `exportVerifierKey`.
+#[wasm_bindgen(js_name = exportEnrolledVerifierKey)]
+pub fn export_enrolled_verifier_key(depth: Option<usize>) -> Result<Vec<u8>, JsError> {
+  init_enrolled_verifier(depth)?;
+  export_vk(&ENROLLED_VK)
+}
+
+/// Loads the plain check's verifier key over the limit tree; see `loadVerifierKey`.
+#[wasm_bindgen(js_name = loadEnrolledVerifierKey)]
+pub fn load_enrolled_verifier_key(bytes: &[u8], depth: Option<usize>) -> Result<(), JsError> {
+  load_vk(&ENROLLED_VK, bytes, depth)
 }
 
 /// The entry circuit's verifier key; see `exportVerifierKey`.

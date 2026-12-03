@@ -7,7 +7,7 @@
 //! let out = try prover.prove(inputs: inputs)  // ProofOutput { proof, publicValues, proveMs }
 //! ```
 
-use pop_vega::api::{self, EntryInputs, LimitInputs, PopInputs, ProverKey};
+use pop_vega::api::{self, EnrolledInputs, EntryInputs, LimitInputs, PopInputs, ProverKey};
 use pop_vega::{circuit::TREE_DEPTH, poseidon};
 use std::sync::Arc;
 use std::time::Instant;
@@ -168,6 +168,38 @@ impl VegaLimitProver {
   }
 }
 
+/// `VegaProver` for the plain check over the limit tree (pop_vega::enrolled): an assertion with the key's path in
+/// the limit tree, and the device's limit secret, which only makes the leaf. No token. Its own key.
+#[derive(uniffi::Object)]
+pub struct VegaEnrolledProver {
+  pk: ProverKey,
+  setup_ms: u64,
+}
+
+#[uniffi::export]
+impl VegaEnrolledProver {
+  #[uniffi::constructor]
+  pub fn new() -> Result<Arc<Self>, VegaError> {
+    let t = Instant::now();
+    let (pk, _vk) = api::setup_enrolled(TREE_DEPTH)?;
+    Ok(Arc::new(VegaEnrolledProver { pk, setup_ms: t.elapsed().as_millis() as u64 }))
+  }
+
+  /// How long setup took, in milliseconds.
+  pub fn setup_ms(&self) -> u64 {
+    self.setup_ms
+  }
+
+  /// Proves a signed assertion of a key enrolled in the limit tree. CPU-bound; call off the main thread.
+  /// `secret` is the device's limit secret, hex. Public values: `[challenge_hi, challenge_lo, limit_root]`.
+  pub fn prove(&self, inputs: ProverInputs, secret: String) -> Result<ProofOutput, VegaError> {
+    let witness = EnrolledInputs { pop: inputs.into_pop()?, secret }.witness()?;
+    let t = Instant::now();
+    let out = api::prove_enrolled(&self.pk, witness)?;
+    Ok(ProofOutput { proof: out.proof, public_values: out.public_values, prove_ms: t.elapsed().as_millis() as u64 })
+  }
+}
+
 /// `VegaProver` for an event entry (pop_vega::entry): the entry's own signature (`verena.enter`), the key's
 /// path in the credential tree, and N, the device's hash for the event, as a public output. Its own key.
 #[derive(uniffi::Object)]
@@ -207,14 +239,31 @@ impl VegaEntryProver {
 /// leaf index (without PIR's first round) can be checked before it goes into a proof. `pub_key_x`/`y` base64url.
 #[uniffi::export]
 pub fn credential_root(pub_key_x: String, pub_key_y: String, path_elements: Vec<String>, path_indices: Vec<u32>) -> Result<String, VegaError> {
-  let coordinate = |s: &str| -> Result<pop_vega::Scalar, VegaError> {
-    let be: [u8; 32] = api::b64url(s)?.try_into().map_err(|_| VegaError::InvalidInput { msg: "coordinate must be 32 bytes".into() })?;
-    poseidon::scalar_from_be_bytes(&be).ok_or_else(|| VegaError::InvalidInput { msg: "coordinate not below modulus".into() })
-  };
+  let leaf = poseidon::commitment(coordinate(&pub_key_x)?, coordinate(&pub_key_y)?);
+  root_along(leaf, path_elements, path_indices)
+}
+
+/// The root of the limit tree that this key's leaf, with the device's secret (hex), reaches along a path: as
+/// `credential_root`, so that a limit-tree path fetched by a saved leaf index can be checked before it goes into a proof.
+#[uniffi::export]
+pub fn limit_root(pub_key_x: String, pub_key_y: String, secret: String, path_elements: Vec<String>, path_indices: Vec<u32>) -> Result<String, VegaError> {
+  let key = poseidon::commitment(coordinate(&pub_key_x)?, coordinate(&pub_key_y)?);
+  let leaf = poseidon::limit_leaf(key, poseidon::secret_commitment(api::scalar_from_hex(&secret)?));
+  root_along(leaf, path_elements, path_indices)
+}
+
+/// A key coordinate, base64url, as a field element.
+fn coordinate(s: &str) -> Result<pop_vega::Scalar, VegaError> {
+  let be: [u8; 32] = api::b64url(s)?.try_into().map_err(|_| VegaError::InvalidInput { msg: "coordinate must be 32 bytes".into() })?;
+  poseidon::scalar_from_be_bytes(&be).ok_or_else(|| VegaError::InvalidInput { msg: "coordinate not below modulus".into() })
+}
+
+/// The root a leaf reaches along a path, hex.
+fn root_along(leaf: pop_vega::Scalar, path_elements: Vec<String>, path_indices: Vec<u32>) -> Result<String, VegaError> {
   if path_elements.len() != path_indices.len() {
     return Err(VegaError::InvalidInput { msg: "Merkle path and indices differ in length".into() });
   }
-  let mut cur = poseidon::commitment(coordinate(&pub_key_x)?, coordinate(&pub_key_y)?);
+  let mut cur = leaf;
   for (sibling, index) in path_elements.iter().zip(path_indices) {
     let sibling = api::scalar_from_hex(sibling)?;
     cur = match index {
@@ -279,5 +328,21 @@ mod tests {
     assert_eq!(api::verify(&vk, &out.proof).unwrap(), out.public_values);
     assert_eq!(limit_token(secret.clone(), "event/1".into(), 1).unwrap(), out.public_values[5]);
     assert!(limited.prove(inputs(), params(2)).is_err());
+    let limit_root_of_proof = out.public_values[2].clone();
+
+    // The plain check over the limit tree: the same leaf and root, and no token.
+    let enrolled = VegaEnrolledProver::new().unwrap();
+    let out = enrolled.prove(inputs(), secret.clone()).unwrap();
+    let (_pk, vk) = api::setup_enrolled(TREE_DEPTH).unwrap();
+    assert_eq!(api::verify(&vk, &out.proof).unwrap(), out.public_values);
+    assert_eq!(out.public_values.len(), 3);
+    assert_eq!(out.public_values[2], limit_root_of_proof);
+    // The phone can check a limit-tree path before proving with it.
+    let path = |i: &PopInputs| (i.path_elements.clone(), i.path_indices.iter().copied().map(u32::from).collect::<Vec<_>>());
+    let (elements, indices) = path(&i);
+    assert_eq!(limit_root(i.pub_key_x.clone(), i.pub_key_y.clone(), secret.clone(), elements.clone(), indices.clone()).unwrap(), limit_root_of_proof);
+    let other = limit_secret(vec![8; 32]).unwrap();
+    assert_ne!(limit_root(i.pub_key_x.clone(), i.pub_key_y.clone(), other, elements.clone(), indices.clone()).unwrap(), limit_root_of_proof);
+    assert_ne!(credential_root(i.pub_key_x.clone(), i.pub_key_y.clone(), elements, indices).unwrap(), limit_root_of_proof);
   }
 }
