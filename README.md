@@ -77,7 +77,7 @@ Differences from the Noir circuits:
 ```sh
 ./scripts/fetch-vega-prover.sh                     # pinned vega-prover + patches into third_party/
 cd core && cargo test --release                    # circuit tests (both forms, several depths), prove/verify roundtrips
-cargo run --release --example vk_digest            # combined-circuit fingerprint at depth 20 (see below)
+cargo run --release --example vk_digest            # the circuits' fingerprints at depth 20 (see below)
 cargo run --release --example bench_split -- 10 > native.json   # native setup/prove/verify per depth
 ```
 
@@ -94,9 +94,11 @@ Setup is transparent and deterministic. Prover and verifier each derive their ke
 at startup, so no key files are shipped. The serialized combined keys would be about 69 MB each,
 or 3.9 MB gzipped for the prover key.
 
-**Changing the deployed circuit.** Any change to `PopCircuit`'s constraints changes verena.se's
-keys, and the server, widget and iOS app must then update together. `vk_digest` at depth 20 must
-print `[99, 127, 236, 11, 220, 220, 77, 81, …]` unless that is intended.
+**Changing the deployed circuit.** Any change to the constraints of `PopCircuit`, `LimitCircuit` or
+the entry circuit changes verena.se's keys, and the server, widget and iOS app must then update
+together. `core/tests/vk_digest.rs` pins their verifier-key digests at depth 20, so such a change fails
+`cargo test --release`. If it is intended, update the digests there in the same commit
+(`cargo run --release --example vk_digest` prints them).
 
 ## Results (Apple M5 Pro)
 
