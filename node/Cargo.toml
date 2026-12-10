@@ -1,0 +1,19 @@
+[package]
+name = "pop-vega-node"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Native Node.js (N-API) verifier for the pop-vega proofs, for the relying-party server"
+
+[lib]
+crate-type = ["cdylib"]
+name = "pop_vega_node"
+
+[dependencies]
+pop-vega = { path = "../core" }
+napi = { version = "3", default-features = false, features = ["napi6"] }
+napi-derive = "3"
+rayon = "1.10"
+
+[build-dependencies]
+napi-build = "2"

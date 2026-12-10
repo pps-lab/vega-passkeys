@@ -1,0 +1,18 @@
+diff --git a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -39,11 +39,9 @@
+ tracing-subscriber = { version = "0.3.18", features = ["env-filter", "time"] }
+ tikv-jemallocator = { version = "0.6.0", optional = true }
+ 
+-# Use halo2curves ASM on x86_64 by default; disable ASM on non-x86_64
+-[target.'cfg(target_arch = "x86_64")'.dependencies]
+-halo2curves = { version = "0.10.0", features = ["std", "bits", "derive_serde", "asm"] }
+-
+-[target.'cfg(not(target_arch = "x86_64"))'.dependencies]
++# No halo2curves ASM: with -C target-cpu=native on Sapphire/Granite Rapids its inline assembly
++# fails to compile ("requires more registers than available"). It only covers fields under 256
++# bits (BN254, Pasta); P-256 and T-256 never use it.
+ halo2curves = { version = "0.10.0", features = ["std", "bits", "derive_serde"] }
+ 
+ [target.wasm32-unknown-unknown.dependencies]
